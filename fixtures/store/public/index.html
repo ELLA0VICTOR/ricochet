@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ricochet Fixture Store</title>
+    <style>
+      :root {
+        color-scheme: light; font-family: system-ui, sans-serif;
+        color: #20253a; background: #f4f3fb;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      body { margin: 0; padding: 48px 24px; }
+      main { max-width: 860px; margin: auto; }
+      header { margin-bottom: 24px; }
+      .eyebrow {
+        color: #5240a3; text-transform: uppercase; letter-spacing: .14em;
+        font-size: .78rem; font-weight: 750;
+      }
+      h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 8px 0; letter-spacing: -.04em; }
+      h2, p { margin: 0; }
+      .muted { color: #565b70; }
+      .card {
+        background: #fff; border: 1px solid #e0def0; border-radius: 20px;
+        padding: 24px; margin-bottom: 16px;
+      }
+      .product, .summary, li {
+        display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      }
+      .product > div { display: grid; gap: 5px; }
+      .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+      button {
+        font: inherit; font-weight: 700; cursor: pointer; background: #4b36a0;
+        color: white; border: 0; border-radius: 9px; padding: 10px 16px;
+      }
+      button:disabled { opacity: .58; cursor: wait; }
+      button:focus-visible { outline: 3px solid #7766d8; outline-offset: 3px; }
+      .badge { color: #44328c; background: #ede8ff; border-radius: 20px; padding: 5px 12px; font-weight: 700; }
+      #status[data-kind="error"] { color: #a3223a; }
+      #status[data-kind="success"] { color: #16633b; }
+      #order-customer { margin-top: 8px; overflow-wrap: anywhere; }
+      ol { list-style: none; padding: 0; margin: 12px 0 0; }
+      li { padding: 12px 0; border-top: 1px solid #e0def0; }
+      @media (max-width: 540px) { body { padding: 24px 12px; } }
+    </style>
+    <script src="/app.js" defer></script>
+  </head>
+  <body data-mode="__STORE_MODE__" data-test-hooks="__TEST_HOOKS__">
+    <main>
+      <header>
+        <p class="eyebrow">Ricochet / Fixture Store</p>
+        <h1>Checkout</h1>
+        <p class="muted">A fictional order. No payment is collected.</p>
+      </header>
+      <section class="card" aria-label="Checkout">
+        <div class="product">
+          <div><h2>Harmattan Lamp</h2><p class="muted">Warm light for a quiet evening.</p></div>
+          <strong>₦18,000</strong>
+        </div>
+        <div class="actions">
+          <button type="button" data-testid="place-order">Place order</button>
+          <button type="button" data-testid="buy-again" hidden>Buy again</button>
+          <p id="status" data-testid="status" role="status" hidden></p>
+        </div>
+      </section>
+      <section id="order-view" class="card" aria-label="Saved orders" hidden>
+        <div class="summary">
+          <h2>Saved orders</h2>
+          <p class="badge" id="order-mode"></p>
+        </div>
+        <p class="muted" id="order-customer"></p>
+        <p id="order-count" data-testid="order-count" role="status"></p>
+        <ol id="order-list" data-testid="order-list"></ol>
+      </section>
+    </main>
+  </body>
+</html>

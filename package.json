@@ -5,6 +5,11 @@
   "engines": {
     "node": ">=22"
   },
+  "scripts": {
+    "store:buggy": "cross-env STORE_MODE=buggy tsx fixtures/store/server.ts",
+    "store:fixed": "cross-env STORE_MODE=fixed tsx fixtures/store/server.ts",
+    "store:naive": "cross-env STORE_MODE=naive tsx fixtures/store/server.ts"
+  },
   "dependencies": {
     "express": "5.2.1"
   },
