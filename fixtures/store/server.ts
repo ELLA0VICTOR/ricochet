@@ -81,6 +81,6 @@ if (testHooks) {
   });
 }
 
-app.listen(port, '127.0.0.1', () => {
+app.listen(port, '127.0.0.1').once('listening', () => {
   console.log(`Ricochet store (${mode}) at http://localhost:${port}; test hooks ${testHooks ? 'on' : 'off'}`);
 });
