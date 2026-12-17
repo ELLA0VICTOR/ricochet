@@ -4,3 +4,4 @@
 | --- | --- | --- | --- | --- |
 | 2026-12-18 00:23:00 +01:00 | Initialize the repository, pin dependencies, and install Chromium | Nexus Auto | 61e1deb70bff36c8fbc8e20222a4a35f61594b7a | PASS: Node v24.22.3, Chromium launched |
 | 2026-12-18 00:25:04 +01:00 | Build the checkout fixture, three modes, gated hooks, and the saved-orders view | Nexus Auto | fc347eee25327be14bce8ae5df1bc4393cd32792 | PASS: fixed reconciliation, scoped/resettable observer, disabled pending button and network-error recovery |
+| 2026-12-18 00:30:21 +01:00 | Run both standalone Playwright specs against all three modes and capture the saved orders | Nexus Auto | b535c05d52158dcaddeff706b62567afaa64ca4d | PASS: all six expected verdicts/counts; commit observed before all three aborts; no fallback |

@@ -2,7 +2,8 @@
 
 ## Store: December 18, 2026
 
-Measured on Windows with Node v24.22.3 and Playwright Chromium 145.0.7632.6.
+Run group `sc-20261218-cp1`, measured on Windows with Node v24.22.3 and
+Playwright Chromium 145.0.7632.6.
 Each table cell shows the Playwright verdict and the final saved-order count
 observed for that run's customer.
 
@@ -27,3 +28,76 @@ In another, run `npx playwright test exported`. On PowerShell systems that
 block the npm PowerShell shims, use `npx.cmd cross-env TEST_HOOKS=1 npm.cmd run store:buggy`
 and `npx.cmd playwright test exported`. To inspect the saved list before the
 next reset, open `http://localhost:4100/?customer=<logged-customer>&showOrders=1`.
+
+## Conduit: December 18, 2026
+
+**PASS.** The backend and its bundled React + Redux frontend came from the
+same [`moleculerjs/moleculer-examples`](https://github.com/moleculerjs/moleculer-examples)
+checkout at `7f36e3518cd9e2f9afb5d708c82758fd2f30de67` (subfolder `conduit`).
+The frontend was served at `http://127.0.0.1:4300/` and the backend at
+`http://127.0.0.1:4300/api`, with NeDB in memory. No Docker, Postgres or
+native Node addons were used. The upstream checkout was left unmodified.
+
+| Playwright Chromium check | Observed |
+| --- | --- |
+| Register a fresh user | PASS: local `POST /api/users` returned 200 and the signed-in username appeared |
+| Create an article, then open it from Global Feed | PASS: local create and article reads returned 200 and the title appeared |
+| Post a comment | PASS: local POST returned 200; a local GET on reload returned the same comment and the UI showed it |
+
+The browser allowed only the local origin. It blocked the upstream page's
+external CSS/font requests; the public hosted demo API was never used. This
+was a happy-path smoke check, not a Conduit lost-ack run.
+
+The RealWorld README's Nitro + Prisma + Zod backend was screened, not run:
+its upstream package scripts use Bun for database setup and startup, and
+its dependencies include the Prisma libSQL adapter. The Moleculer checkout
+provided a single Node process with a bundled frontend and in-memory storage.
+
+Clone from the Ricochet root and install from the target's `conduit` folder:
+
+```sh
+git clone --depth 1 https://github.com/moleculerjs/moleculer-examples.git ../ricochet-targets/moleculer-examples
+cd ../ricochet-targets/moleculer-examples/conduit
+npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+```
+
+In PowerShell, use `npm.cmd` if the npm PowerShell shim is blocked. Confirm
+`git rev-parse HEAD` matches the tested SHA above before reproducing.
+
+Exact start command, from the target's `conduit` folder:
+
+```sh
+node -e "
+delete process.env.MONGO_URI;
+const util = require('node:util');
+util.isArray = Array.isArray;
+util.isDate = util.types.isDate;
+util.isRegExp = util.types.isRegExp;
+const Db = require('moleculer-db');
+const Adapter = Db.MemoryAdapter;
+Db.MemoryAdapter = class extends Adapter { constructor() { super({ inMemoryOnly: true }); } };
+const { ServiceBroker } = require('moleculer');
+const broker = new ServiceBroker({ ...require('./moleculer.config'), tracing: false });
+broker.loadServices('./services');
+Object.assign(broker.getLocalService('api').settings, { ip: '127.0.0.1', port: 4300 });
+broker.start().catch(error => { console.error(error); process.exit(1); });
+"
+```
+
+The launcher selects in-memory NeDB rather than the checkout's default
+file-backed storage and binds both UI and API to loopback. The first
+registration attempt on Node v24.22.3 returned 500 because legacy NeDB called
+the removed `util.isDate`; the process-local compatibility shim above resolved
+it. The smoke server was stopped after verification.
+
+## Notes on the CP1 instructions
+
+- The section 10 sample's `status.waitFor()` checks visibility, not which
+  request finished. The tests wait for the specific network error before
+  retrying and for the terminal status before the final observer read.
+- Section 7's illustrative `reply-dropped` event precedes its observer read
+  and abort. CP1 measures the actual order: fetch, observe, then abort.
+- Section 10's inline `BASE_URL=...` prefix is shell-specific. The optional
+  override in the spec uses `cross-env`; the default needs no override.
+- The 45-minute CP1 Conduit smoke timebox superseded section 9's two-hour
+  adapter checkpoint. No Conduit adapters or later checkpoint features were built.
