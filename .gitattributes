@@ -1,0 +1,2 @@
+# npm normalizes a bin's shebang to LF when linking it on Windows.
+bin/ricochet.cjs text eol=lf
