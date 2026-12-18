@@ -24,9 +24,10 @@ also rejects the second deliberate purchase.
 
 In one terminal, start a mode with `npx cross-env TEST_HOOKS=1 npm run store:buggy`
 (substitute `store:fixed` or `store:naive` after stopping the previous server).
-In another, run `npx playwright test exported`. On PowerShell systems that
+To rerun the original CP1 specs, now archived under `exported/handwritten/`,
+run `npx playwright test exported/handwritten`. On PowerShell systems that
 block the npm PowerShell shims, use `npx.cmd cross-env TEST_HOOKS=1 npm.cmd run store:buggy`
-and `npx.cmd playwright test exported`. To inspect the saved list before the
+and `npx.cmd playwright test exported/handwritten`. To inspect the saved list before the
 next reset, open `http://localhost:4100/?customer=<logged-customer>&showOrders=1`.
 
 ## Conduit: December 18, 2026
@@ -119,3 +120,25 @@ observed before abort, then the reply-drop event. With slow ack, all three
 show the retry click blocked before delivery and one saved order.
 The [buggy sample scan](reports/sample/scan-store-checkout.html) links to
 execution JSON, per-step screenshots, and the individual timelines.
+
+## CP3: generated standalone specs
+
+- [Lost ack](exported/store-checkout-lost-ack.spec.ts) was generated from the
+  buggy scan run `rc-bd5d1f6c-8897-4cfe-82f8-8817e84f1c15`.
+- [Intent twice](exported/store-checkout-intent-twice.spec.ts) was generated
+  from the buggy scan run `rc-6659f08d-6bef-4899-b0a0-0dddbdd6b108`.
+
+Both generated files ran directly via `npx playwright test <spec-path>`
+while the `src/` directory was temporarily renamed. The source was restored
+after all six invocations. Both files import only `@playwright/test`.
+
+| Store mode | Generated lost ack | Generated intent twice |
+| --- | --- | --- |
+| `buggy` | FAIL (2; exit 1) | PASS (2; exit 0) |
+| `fixed` | PASS (1; exit 0) | PASS (2; exit 0) |
+| `naive` | PASS (1; exit 0) | FAIL (1; exit 1) |
+
+The generated lost-ack spec logged one order before the abort in every mode.
+The failure on buggy came from the final `expected 1, received 2` assertion,
+not a timeout or Ricochet import. The intentionally wrong naive fix failed
+the generated negative control because it saved only one of two intended orders.
