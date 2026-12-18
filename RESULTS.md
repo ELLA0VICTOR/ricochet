@@ -172,13 +172,13 @@ blocked nonlocal requests and the server was stopped after the test.
 
 | App / journey | Baseline | Fault scenario | Verdict | Observed |
 | --- | --- | --- | --- | --- |
-| Moleculer Conduit ? post comment | PASS (1 after reload) | lost-ack | FAIL | 2 comments |
-| Moleculer Conduit ? post comment | PASS (1 after reload) | slow-ack | FAIL | 2 comments |
-| Moleculer Conduit ? post comment | PASS (1 after reload) | intent-twice | PASS | 2 comments |
-| Moleculer Conduit ? favourite article | PASS (1, favorited true) | lost-ack | PASS | 1 favourite |
-| Moleculer Conduit ? create article | PASS (1 article) | lost-ack | FAIL | 2 articles |
-| Express Conduit ? publish article | PASS (1 article) | lost-ack | FAIL | 2 articles |
-| Express Conduit ? favourite article | PASS (1, favorited true) | lost-ack | PASS | 1 favourite |
+| Moleculer Conduit — post comment | PASS (1 after reload) | lost-ack | FAIL | 2 comments |
+| Moleculer Conduit — post comment | PASS (1 after reload) | slow-ack | FAIL | 2 comments |
+| Moleculer Conduit — post comment | PASS (1 after reload) | intent-twice | PASS | 2 comments |
+| Moleculer Conduit — favourite article | PASS (1, favorited true) | lost-ack | PASS | 1 favourite |
+| Moleculer Conduit — create article | PASS (1 article) | lost-ack | FAIL | 2 articles |
+| Express Conduit — publish article | PASS (1 article) | lost-ack | FAIL | 2 articles |
+| Express Conduit — favourite article | PASS (1, favorited true) | lost-ack | PASS | 1 favourite |
 
 The fault runs below use separate adapters and exports; this baseline alone
 does not establish what the UI permits after a lost reply. No upstream
@@ -251,9 +251,8 @@ cd ../ricochet-targets/express-sequelize-nextjs-realworld
 npm install --no-audit --no-fund --legacy-peer-deps
 ```
 
-Start with `PORT=4301 node app.js` in Git Bash, or
-`$env:PORT='4301'; node app.js` in PowerShell. The local UI/API origin is
-`http://127.0.0.1:4301`; the app uses its local SQLite file.
+Use the launcher above to start the app with the local UI/API origin
+`http://127.0.0.1:4301`. It uses a SQLite file in the target checkout.
 
 | Action | Scenario | Verdict | Saved count | Retry path after fault |
 | --- | --- | --- | --- | --- |
@@ -329,3 +328,47 @@ requires the buggy failures to be `Expected: 1 / Received: 2` count
 assertions, not timeouts or setup errors. The GitHub workflow mirrors this in
 `.github/workflows/ricochet.yml`, and a copy-paste template for other teams is
 in `examples/ci-for-your-app.yml`.
+
+## CP6: fresh-clone verification
+
+On Windows with Node v24.22.3 and npm 11.19.1, cloned `origin/main` to an
+empty folder outside the working tree. The PowerShell pass at `b88311e`
+provisioned both pinned targets from scratch and reproduced the verdicts,
+but npm rewrote the CRLF shebang in `bin/ricochet.cjs`, leaving the checkout
+dirty. Commit `1989962` pins that launcher to LF. A second new clone at that
+commit repeated the walkthrough in Git Bash, using the already-provisioned
+target checkouts, and kept the tree clean. Chromium was cached for both.
+
+| Command | PowerShell, cold targets (s) | Git Bash, warm targets (s) | Observed |
+| --- | ---: | ---: | --- |
+| `git clone --branch main https://github.com/ELLA0VICTOR/ricochet.git` | 3.43 | 2.86 | Checked out `main` |
+| `npm ci --no-audit --no-fund` | 7.18 | 7.77 | Installed project packages |
+| `npx playwright install chromium` | 4.91 | 5.22 | Exit 0 |
+| `npx cross-env TEST_HOOKS=1 npm run store:buggy` | 5.21 | 5.50 | Store ready on port 4100 |
+| `npx ricochet scan --adapter adapters/store-checkout.json` | 14.72 | 14.73 | PASS (1), FAIL (2), PASS (1), PASS (2) |
+| `npm run conduit:moleculer` | 79.17 | 3.51 | Pinned target ready on port 4300 |
+| `npx ricochet scan --adapter adapters/conduit-comment.json` | 22.28 | 16.72 | PASS (1), FAIL (2), FAIL (2), PASS (2) |
+| `npx ricochet export RUN_ID --out exported/repro` | 7.04 | 5.41 | Exported lost-ack from that scan's run ID |
+| `npx playwright test exported/repro/conduit-comment-lost-ack.spec.ts --reporter=list` | 12.52 | 10.63 | Exit 1 at `Expected: 1`, `Received: 2` |
+| `npm run conduit:express` | 124.95 | 7.30 | Pinned target ready on port 4301 |
+| `npx ricochet run --adapter adapters/express-article.json --scenario baseline` | 12.04 | 11.19 | PASS (1) |
+| `npx tsc` | 11.52 | 12.01 | Exit 0 |
+| `npm run build` | 8.64 | 9.63 | Exit 0 |
+
+Scenario order in the scan outputs: baseline, lost ack, slow ack, intent
+twice. The README walkthrough, including clone and the optional Express
+check, took **294.77 s** on the cold-target pass and **90.85 s** on the
+warm-target pass. The cold-target pass including build, tests, and shutdown
+took **371.87 s**.
+
+`npm test` passed 15 tests on the first clone (55.82 s) and on the post-fix
+clone (55.38 s). The Git Bash verifier left its fixture process on port
+4100; a 38.63 s test invocation failed with `EADDRINUSE`. After stopping
+that process, the suite passed and the clone was clean. The post-fix clone,
+walkthrough, build checks, and successful suite totalled **169.05 s**
+across the timed steps, excluding that unsuccessful invocation.
+
+The timed Conduit scan and export took **29.32 s** on the first pass; running
+the generated Playwright assertion took another **12.52 s**. This measurement
+excludes app startup and does not include minimization. See CP5 above for
+the separate store benchmark. Manual baseline not measured.
