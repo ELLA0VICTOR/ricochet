@@ -35,7 +35,7 @@
           if (!heroVisible) animation.pause();
         }
       };
-      img.src = `/assets/sky-${width}-${name}.v1.webp`;
+      img.src = `/assets/sky-${width}-${name}.v2.webp`;
       return c;
     });
     heroArt.replaceChildren(...layers);

@@ -23,10 +23,10 @@ async function main() {
           for (let i = 3; i < data.length; i+=4) if (data[i]) return true;
           return false;
         });
-      }, { timeout: 30000 });
+      }, null, { timeout: 30000 });
       const layers = await page.locator('#heroArt canvas').evaluateAll(canvases => canvases.map(c => c.toDataURL('image/webp', .94).split(',')[1]));
       for (const [i, layer] of ['stars','cloud','ink','land'].entries()) {
-        await fs.writeFile(path.join(__dirname,'..','site','assets',`sky-${width}-${layer}.v1.webp`), Buffer.from(layers[i],'base64'));
+        await fs.writeFile(path.join(__dirname,'..','site','assets',`sky-${width}-${layer}.v2.webp`), Buffer.from(layers[i],'base64'));
       }
       console.log('Rendered',width,'px');
       await page.close();
