@@ -101,3 +101,21 @@ it. The smoke server was stopped after verification.
   override in the spec uses `cross-env`; the default needs no override.
 - The 45-minute CP1 Conduit smoke timebox superseded section 9's two-hour
   adapter checkpoint. No Conduit adapters or later checkpoint features were built.
+
+## CP2: adapter-driven store scan
+
+Measured with `npx ricochet scan --adapter adapters/store-checkout.json` on
+Windows. Each cell gives the verdict and final observer count. A completed
+scan can report failed invariants without itself exiting with an error.
+
+| Store mode | Baseline | Lost ack | Slow ack | Intent twice |
+| --- | --- | --- | --- | --- |
+| `buggy` | PASS (1) | FAIL (2) | PASS (1) | PASS (2) |
+| `fixed` | PASS (1) | PASS (1) | PASS (1) | PASS (2) |
+| `naive` | PASS (1) | PASS (1) | PASS (1) | FAIL (1) |
+
+All three lost-ack runs show a fetched response, then the saved order
+observed before abort, then the reply-drop event. With slow ack, all three
+show the retry click blocked before delivery and one saved order.
+The [buggy sample scan](reports/sample/scan-store-checkout.html) links to
+execution JSON, per-step screenshots, and the individual timelines.

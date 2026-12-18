@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "runId": "rc-6659f08d-6bef-4899-b0a0-0dddbdd6b108",
+  "date": "2026-12-18T00:09:50.214Z",
+  "adapter": {
+    "name": "store-checkout",
+    "path": "adapters\\store-checkout.json",
+    "sha256": "4065530210a619c7c5d3b9535f5b661aa527765d3c4499c9a8aabe3387e3b0ff"
+  },
+  "scenario": "intent-twice",
+  "invariant": "One deliberate checkout creates exactly one saved order for this test customer.",
+  "expected": 2,
+  "observed": 2,
+  "holdMs": 4000,
+  "maxRetries": 2,
+  "verdict": "PASS",
+  "exportPath": "exported/store-checkout-intent-twice.spec.ts",
+  "timeline": [
+    {
+      "atMs": 4,
+      "kind": "reset",
+      "status": 204,
+      "note": "Reset 1"
+    },
+    {
+      "atMs": 604,
+      "kind": "step",
+      "step": "Steps: open (goto)",
+      "screenshot": "screens/01-open.png"
+    },
+    {
+      "atMs": 650,
+      "kind": "request",
+      "requestId": "rc-6659f08d-6bef-4899-b0a0-0dddbdd6b108-1"
+    },
+    {
+      "atMs": 740,
+      "kind": "step",
+      "step": "Steps: submit (click)",
+      "screenshot": "screens/02-submit.png"
+    },
+    {
+      "atMs": 836,
+      "kind": "step",
+      "step": "Steps: wait (waitFor)",
+      "screenshot": "screens/03-wait.png"
+    },
+    {
+      "atMs": 953,
+      "kind": "step",
+      "step": "Second intent: again (click)",
+      "screenshot": "screens/04-again.png"
+    },
+    {
+      "atMs": 996,
+      "kind": "request",
+      "requestId": "rc-6659f08d-6bef-4899-b0a0-0dddbdd6b108-2"
+    },
+    {
+      "atMs": 1088,
+      "kind": "step",
+      "step": "Second intent: submit2 (click)",
+      "screenshot": "screens/05-submit2.png"
+    },
+    {
+      "atMs": 1179,
+      "kind": "step",
+      "step": "Second intent: wait3 (waitFor)",
+      "screenshot": "screens/06-wait3.png"
+    },
+    {
+      "atMs": 1184,
+      "kind": "observer-final",
+      "count": 2
+    }
+  ]
+}
