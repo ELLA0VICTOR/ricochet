@@ -21,14 +21,13 @@
       const c = document.createElement('canvas');
       const moving = i === 1 || i === 2;
       c.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none';
+      if (moving) {
+        c.style.left = '-80px';
+        c.style.width = 'calc(100% + 160px)';
+      }
       const img = new Image();
       img.onload = () => {
         c.width = img.naturalWidth; c.height = img.naturalHeight;
-        if (moving) {
-          const span = c.width - 160;
-          c.style.left = `${-8000 / span}%`;
-          c.style.width = `${c.width / span * 100}%`;
-        }
         c.getContext('2d').drawImage(img, 0, 0);
         if (moving && !reduce && c.isConnected) {
           const animation = c.animate([{ transform: 'translateX(0)' }, { transform: i === 1 ? 'translateX(36px)' : 'translateX(-28px)' }],
