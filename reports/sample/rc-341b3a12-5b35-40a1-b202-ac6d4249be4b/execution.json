@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "runId": "rc-341b3a12-5b35-40a1-b202-ac6d4249be4b",
+  "date": "2026-12-18T14:17:17.438Z",
+  "adapter": {
+    "name": "conduit-comment",
+    "path": "adapters\\conduit-comment.json",
+    "sha256": "1da144b5f781152e8100b30c7b4dc14e60369f052b483f59c7843e4c3defcdb0"
+  },
+  "scenario": "baseline",
+  "invariant": "Posting one comment creates exactly one saved comment for this run.",
+  "expected": 1,
+  "observed": 1,
+  "holdMs": 4000,
+  "maxRetries": 2,
+  "verdict": "PASS",
+  "exportPath": "exported/conduit-comment-baseline.spec.ts",
+  "timeline": [
+    {
+      "atMs": 190,
+      "kind": "reset",
+      "status": 200,
+      "note": "Reset 1"
+    },
+    {
+      "atMs": 203,
+      "kind": "reset",
+      "status": 200,
+      "note": "Reset 2"
+    },
+    {
+      "atMs": 682,
+      "kind": "step",
+      "step": "Steps: login-page (goto)",
+      "screenshot": "screens/01-login-page.png"
+    },
+    {
+      "atMs": 802,
+      "kind": "step",
+      "step": "Steps: email (fill)",
+      "screenshot": "screens/02-email.png"
+    },
+    {
+      "atMs": 924,
+      "kind": "step",
+      "step": "Steps: password (fill)",
+      "screenshot": "screens/03-password.png"
+    },
+    {
+      "atMs": 1090,
+      "kind": "step",
+      "step": "Steps: signin (click)",
+      "screenshot": "screens/04-signin.png"
+    },
+    {
+      "atMs": 1321,
+      "kind": "step",
+      "step": "Steps: signed-in (waitFor)",
+      "screenshot": "screens/05-signed-in.png"
+    },
+    {
+      "atMs": 1417,
+      "kind": "step",
+      "step": "Steps: open-article (goto)",
+      "screenshot": "screens/06-open-article.png"
+    },
+    {
+      "atMs": 1519,
+      "kind": "step",
+      "step": "Steps: comment (fill)",
+      "screenshot": "screens/07-comment.png"
+    },
+    {
+      "atMs": 1557,
+      "kind": "request",
+      "requestId": "rc-341b3a12-5b35-40a1-b202-ac6d4249be4b-1"
+    },
+    {
+      "atMs": 1657,
+      "kind": "step",
+      "step": "Steps: post (click)",
+      "screenshot": "screens/08-post.png"
+    },
+    {
+      "atMs": 1666,
+      "kind": "observer-final",
+      "count": 1
+    }
+  ]
+}

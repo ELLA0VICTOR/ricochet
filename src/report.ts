@@ -78,6 +78,7 @@ ${run.scenario === 'intent-twice' ? '<p>Negative control: both deliberate intent
 <div class="totals"><span>Expected <strong>${run.expected}</strong></span>
 <span>Observed <strong>${run.observed ?? '—'}</strong></span></div>
 ${run.note ? `<p>${escape(run.note)}</p>` : ''}
+${run.observerChecks?.length ? `<p class="meta">Observer checks: ${escape(run.observerChecks.map(check => `${check.path} ${check.ok ? 'matched' : 'did not match'}`).join(', '))}</p>` : ''}
 ${run.minimization ? `<p class="meta"><strong>${run.minimization.completed ? 'Minimal over the recorded steps' : 'Replay cap reached; not all remaining steps checked'}</strong>
 · ${run.minimization.replays} replays · Removed: ${escape(run.minimization.removed.join(', ') || 'none')}
 · Retained: ${escape(run.minimization.retained.join(', '))}</p>` : ''}

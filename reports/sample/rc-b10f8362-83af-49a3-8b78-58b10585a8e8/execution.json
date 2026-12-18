@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "runId": "rc-b10f8362-83af-49a3-8b78-58b10585a8e8",
+  "date": "2026-12-18T14:17:19.122Z",
+  "adapter": {
+    "name": "conduit-comment",
+    "path": "adapters\\conduit-comment.json",
+    "sha256": "1da144b5f781152e8100b30c7b4dc14e60369f052b483f59c7843e4c3defcdb0"
+  },
+  "scenario": "lost-ack",
+  "invariant": "Posting one comment creates exactly one saved comment for this run.",
+  "expected": 1,
+  "observed": 2,
+  "holdMs": 4000,
+  "maxRetries": 2,
+  "verdict": "FAIL",
+  "exportPath": "exported/conduit-comment-lost-ack.spec.ts",
+  "timeline": [
+    {
+      "atMs": 162,
+      "kind": "reset",
+      "status": 200,
+      "note": "Reset 1"
+    },
+    {
+      "atMs": 172,
+      "kind": "reset",
+      "status": 200,
+      "note": "Reset 2"
+    },
+    {
+      "atMs": 183,
+      "kind": "observer-before",
+      "count": 0
+    },
+    {
+      "atMs": 605,
+      "kind": "step",
+      "step": "Steps: login-page (goto)",
+      "screenshot": "screens/01-login-page.png"
+    },
+    {
+      "atMs": 723,
+      "kind": "step",
+      "step": "Steps: email (fill)",
+      "screenshot": "screens/02-email.png"
+    },
+    {
+      "atMs": 841,
+      "kind": "step",
+      "step": "Steps: password (fill)",
+      "screenshot": "screens/03-password.png"
+    },
+    {
+      "atMs": 1016,
+      "kind": "step",
+      "step": "Steps: signin (click)",
+      "screenshot": "screens/04-signin.png"
+    },
+    {
+      "atMs": 1243,
+      "kind": "step",
+      "step": "Steps: signed-in (waitFor)",
+      "screenshot": "screens/05-signed-in.png"
+    },
+    {
+      "atMs": 1381,
+      "kind": "step",
+      "step": "Steps: open-article (goto)",
+      "screenshot": "screens/06-open-article.png"
+    },
+    {
+      "atMs": 1502,
+      "kind": "step",
+      "step": "Steps: comment (fill)",
+      "screenshot": "screens/07-comment.png"
+    },
+    {
+      "atMs": 1543,
+      "kind": "request",
+      "requestId": "rc-b10f8362-83af-49a3-8b78-58b10585a8e8-1"
+    },
+    {
+      "atMs": 1558,
+      "kind": "request-fetched",
+      "requestId": "rc-b10f8362-83af-49a3-8b78-58b10585a8e8-1",
+      "status": 200
+    },
+    {
+      "atMs": 1567,
+      "kind": "commit-observed",
+      "requestId": "rc-b10f8362-83af-49a3-8b78-58b10585a8e8-1",
+      "count": 1
+    },
+    {
+      "atMs": 1568,
+      "kind": "reply-dropped",
+      "requestId": "rc-b10f8362-83af-49a3-8b78-58b10585a8e8-1"
+    },
+    {
+      "atMs": 1667,
+      "kind": "step",
+      "step": "Steps: post (click)",
+      "screenshot": "screens/08-post.png"
+    },
+    {
+      "atMs": 1778,
+      "kind": "step",
+      "step": "Retry 1: retype (fill)",
+      "screenshot": "screens/09-retype.png"
+    },
+    {
+      "atMs": 1825,
+      "kind": "request",
+      "requestId": "rc-b10f8362-83af-49a3-8b78-58b10585a8e8-2"
+    },
+    {
+      "atMs": 1945,
+      "kind": "step",
+      "step": "Retry 1: post-again (click)",
+      "screenshot": "screens/10-post-again.png"
+    },
+    {
+      "atMs": 2066,
+      "kind": "step",
+      "step": "Retry 1: comment-visible (waitFor)",
+      "screenshot": "screens/11-comment-visible.png"
+    },
+    {
+      "atMs": 2074,
+      "kind": "observer-final",
+      "count": 2
+    }
+  ]
+}

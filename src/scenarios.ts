@@ -17,8 +17,15 @@ export function operationRegex(pattern: string): RegExp {
 }
 
 export async function restrictContext(context: BrowserContext) {
-  await context.route('**/*', route =>
-    isLoopbackURL(route.request().url()) ? route.continue() : route.abort('blockedbyclient'));
+  await context.route('**/*', route => {
+    const req = route.request();
+    if (isLoopbackURL(req.url())) return route.continue();
+    // Avoid broken-image retry loops without making an outbound request.
+    if (req.resourceType() === 'image') {
+      return route.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64') });
+    }
+    return route.abort('blockedbyclient');
+  });
   await context.routeWebSocket('**/*', socket => {
     const localURL = socket.url().replace(/^ws(s?):/, 'http$1:');
     if (isLoopbackURL(localURL)) socket.connectToServer();
@@ -40,11 +47,23 @@ export async function attachScenario(options: {
   let held = false;
   let routeFailed = false;
   let delivered = false;
+  let settledCount = 0;
+  const settledRequests = new WeakSet<object>();
   const onHeld = Promise.withResolvers<boolean>();
   const onFirstDone = Promise.withResolvers<void>();
 
+  const isOperation = (req: { method(): string; url(): string }) =>
+    req.method() === adapter.operation.method && routeMatch(new URL(req.url()));
+  const settle = (req: { method(): string; url(): string }) => {
+    if (isOperation(req) && !settledRequests.has(req)) {
+      settledRequests.add(req);
+      settledCount++;
+    }
+  };
+  page.on('response', response => settle(response.request()));
   page.on('requestfailed', req => {
-    if (req.method() === adapter.operation.method && routeMatch(new URL(req.url()))) failureCount++;
+    if (isOperation(req)) failureCount++;
+    settle(req);
   });
   await page.route(routeMatch, async route => {
     const req = route.request();
@@ -96,6 +115,15 @@ export async function attachScenario(options: {
     get held() { return held; },
     get delivered() { return delivered; },
     get routeFailed() { return routeFailed; },
+    get settledCount() { return settledCount; },
+    async waitForSettled(target: number) {
+      const deadline = Date.now() + 10_000;
+      while (settledCount < target) {
+        if (Date.now() > deadline) return false;
+        await sleep(20);
+      }
+      return true;
+    },
     async waitForHold() {
       const timeout = AbortSignal.timeout(8_000);
       return Promise.race([onHeld.promise, new Promise<false>(resolve =>

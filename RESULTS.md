@@ -2,11 +2,16 @@
 
 ## What we found
 
-Ricochet detects the duplicate checkout in its own fixture. On unmodified
-Moleculer Conduit, the normal local browser check passed: a single comment
-appeared and was still present once after reload. Third-party fault-injection
-runs were not performed, so there is no real-app duplicate finding or any
-evidence that those fault scenarios passed.
+**Ricochet found a real duplicate in `moleculerjs/moleculer-examples` at
+`7f36e3518cd9e2f9afb5d708c82758fd2f30de67` when posting a comment after a lost
+or slow acknowledgement.** The server saved one comment before the reply was
+withheld; retrying the same text through the real UI saved a second comment.
+Both comment fault scenarios reproduced in 10/10 fresh runs. Creating an
+article after a lost reply also saved two articles in 10/10 fresh runs.
+Favouriting an article after a lost reply remained idempotent: one saved
+favourite and `article.favorited: true`, 1/1 run. The same duplicate-article
+pattern reproduced in a second stack, Express + Sequelize + SQLite + Next.js
+at `b7f8b80`: 10/10 FAIL with two saved articles after a lost reply.
 
 ## Store: December 18, 2026
 
@@ -161,23 +166,117 @@ comment and confirmed that it appeared once after reload. This was a normal
 browser check, not API reset machinery or a fault-injection run. The browser
 blocked nonlocal requests and the server was stopped after the test.
 
-| App / journey | Baseline | Lost ack | Slow ack | Intent twice |
+| App / journey | Baseline | Fault scenario | Verdict | Observed |
 | --- | --- | --- | --- | --- |
-| Moleculer Conduit — post comment | PASS (1 visible after reload) | Not run | Not run | Not run |
-| Moleculer Conduit — favourite article | Not run | Not run | Not run | Not run |
-| Moleculer Conduit — create article | PASS (article visible; setup for comment smoke) | Not run | Not run | Not run |
+| Moleculer Conduit ? post comment | PASS (1 after reload) | lost-ack | FAIL | 2 comments |
+| Moleculer Conduit ? post comment | PASS (1 after reload) | slow-ack | FAIL | 2 comments |
+| Moleculer Conduit ? post comment | PASS (1 after reload) | intent-twice | PASS | 2 comments |
+| Moleculer Conduit ? favourite article | PASS (1, favorited true) | lost-ack | PASS | 1 favourite |
+| Moleculer Conduit ? create article | PASS (1 article) | lost-ack | FAIL | 2 articles |
+| Express Conduit ? publish article | PASS (1 article) | lost-ack | FAIL | 2 articles |
+| Express Conduit ? favourite article | PASS (1, favorited true) | lost-ack | PASS | 1 favourite |
 
-No third-party reproduction adapters or exports were written, and no second
-third-party app was tested. No upstream issues, PRs or comments were opened.
-The baseline does not establish what the UI permits after a lost reply.
-Ricochet's retry can be a manual UI action; automatic retry is not a
-prerequisite. No manual retry path after a fault was measured for Conduit.
+The fault runs below use separate adapters and exports; this baseline alone
+does not establish what the UI permits after a lost reply. No upstream
+issues, PRs or comments were opened.
+
+## CP4 fault runs: Moleculer Conduit
+
+Local target: `https://github.com/moleculerjs/moleculer-examples` at
+`7f36e3518cd9e2f9afb5d708c82758fd2f30de67`, subfolder `conduit`, served at
+`http://127.0.0.1:4300` with in-memory NeDB. The exact start command is in
+the Conduit section above; the target checkout was not modified.
+
+Each reset registers a fresh user through `POST /api/users` using
+`{{runId}}` as username/email, captures the returned JWT, and (for comment
+and favourite) seeds an article through `POST /api/articles` using that
+token. The browser logs in through the real sign-in form with the same
+generated credentials. The observer reads the local API only.
+
+| Action | Scenario | Verdict | Saved count | Retry path after fault |
+| --- | --- | --- | --- | --- |
+| Post comment | baseline | PASS | 1 | none |
+| Post comment | lost-ack | **FAIL** | 2 | **2:** box was cleared; retype same text and click Post Comment |
+| Post comment | slow-ack | **FAIL** | 2 | **2:** during held reply, box was cleared and Post Comment enabled; retype same text and click it |
+| Post comment | intent-twice | PASS | 2 | none; two deliberate comments with distinct text |
+| Favourite article | baseline | PASS | 1 (favorited true) | none |
+| Favourite article | lost-ack | PASS | 1 (favorited true) | **1:** heart button remained clickable; click it again (API returned 400 already-favourited) |
+| Publish article | baseline | PASS | 1 | none |
+| Publish article | lost-ack | **FAIL** | 2 | **3:** editor stayed stuck with Publish disabled; reload editor, refill the same title/description/body, publish once |
+
+Repeatability of every Conduit FAIL, 10 fresh runs each:
+
+- `conduit-comment` lost-ack on `7f36e35`: **10/10 FAIL (2 saved comments)**.
+- `conduit-comment` slow-ack on `7f36e35`: **10/10 FAIL (2 saved comments)**.
+- `conduit-article` lost-ack on `7f36e35`: **10/10 FAIL (2 saved articles)**.
+- `conduit-favorite` lost-ack: **1/1 PASS (1 saved favourite, favorited true)**.
+
+Standalone exports (plain `npx playwright test`, `src/` temporarily renamed):
+[comment lost-ack](exported/conduit-comment-lost-ack.spec.ts),
+[comment slow-ack](exported/conduit-comment-slow-ack.spec.ts), and
+[article lost-ack](exported/conduit-article-lost-ack.spec.ts). All three failed
+on the expected count assertion (`Expected: 1`, `Received: 2`) with Ricochet
+source unavailable. The [comment scan](reports/sample/scan-conduit-comment.html)
+records all four comment scenarios.
+
+General adapter support added for these runs: templated reset headers/bodies
+with response captures (`{{token}}`, `{{slug}}`), observer headers and array
+filtering (`contains` plus per-item `equals`), observer `equals` checks,
+`reload` steps, and immediate fill during slow-ack holds. The browser runner
+also waits for matching operations to settle before reading the observer.
+These are covered by schema/export unit tests.
+
+## CP4 fault runs: Express + Sequelize + Next.js Conduit
+
+Second local target (different backend stack and database):
+`https://github.com/cirosantilli/node-express-sequelize-nextjs-realworld-example-app`
+at `b7f8b80dec84ec6472487fe11585bb3b99e0818e` (Express 4, Sequelize 6,
+SQLite `db.sqlite3`, Next.js 12, bundled frontend/API on one process).
+The upstream checkout was not edited. It declares Node 14 in `engines`, but
+ran locally on Node v24.22.3; npm installed 1239 packages and the SQLite N-API
+binding loaded without rebuilding.
+
+Setup and start (from the Ricochet root, in a separate terminal):
+
+```sh
+git clone --depth 1 https://github.com/cirosantilli/node-express-sequelize-nextjs-realworld-example-app.git ../ricochet-targets/express-sequelize-nextjs-realworld
+cd ../ricochet-targets/express-sequelize-nextjs-realworld
+npm install --no-audit --no-fund --legacy-peer-deps
+```
+
+Start with `PORT=4301 node app.js` in Git Bash, or
+`$env:PORT='4301'; node app.js` in PowerShell. The local UI/API origin is
+`http://127.0.0.1:4301`; the app uses its local SQLite file.
+
+| Action | Scenario | Verdict | Saved count | Retry path after fault |
+| --- | --- | --- | --- | --- |
+| Publish article | baseline | PASS | 1 | none |
+| Publish article | lost-ack | **FAIL** | 2 | **3:** editor stuck with Publish disabled; reload `/editor`, refill same title/description/body, publish once |
+| Favourite article | baseline | PASS | 1 (favorited true) | none |
+| Favourite article | lost-ack | PASS | 1 (favorited true) | **1:** heart button remained clickable; click again (server returned 200 and UI count updated) |
+
+Repeatability of the second-app FAIL:
+
+- `express-article` lost-ack on `b7f8b80`: **10/10 FAIL (2 saved articles)** in
+  the stabilized run.
+- An initial 10-run attempt before local-image handling gave 7 FAIL and
+  3 UNVERIFIED: clicking `New Article` timed out while the dev server kept
+  retrying a blocked remote avatar. The runner now serves a local 1x1 image
+  for non-local image requests and waits for `domcontentloaded`; the rerun
+  above produced 10/10 expected failures. The preliminary unverified results
+  are retained in `reports/` and are not counted as failures.
+- `express-favorite` lost-ack: **1/1 PASS (1 saved favourite, favorited true)**.
+
+The generated [Express article lost-ack spec](exported/express-article-lost-ack.spec.ts)
+failed standalone with `Expected: 1`, `Received: 2` while `src/` was renamed.
+The Express adapters are `adapters/express-article.json` and
+`adapters/express-favorite.json`.
 
 <!-- ricochet-repeat:begin -->
 ## CP5: repeatability
 
 Measured from 2026-12-18T07:57:00.423Z (UTC) using `npm run repeat` with the bundled fixture.
-Every attempt reset the store and used a fresh run ID. No third-party fault attempts were run.
+Every attempt reset the store and used a fresh run ID. This store repeatability script does not run third-party apps.
 
 | Store mode | Scenario | PASS | FAIL | UNVERIFIED | Aggregate | Observed order counts |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -211,7 +310,8 @@ local CI check. Padding steps live in
 **109.5 seconds** (fixture startup excluded; scan, minimization replays, and
 report/export included). Raw evidence is in
 `reports/cp5-tool-time.json`. Manual row: pending: Victor's self-benchmark.
-No real-app FAIL existed to time.
+Real-app tool timing was not measured in this pass; the store timing above
+is the recorded benchmark.
 
 ## CP5: local CI equivalent
 

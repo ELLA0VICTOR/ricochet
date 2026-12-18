@@ -1,0 +1,53 @@
+{
+  "name": "express-article",
+  "baseURL": "http://127.0.0.1:4301",
+  "invariant": "Publishing one article creates exactly one saved article for this run.",
+  "reset": [
+    {
+      "method": "POST",
+      "url": "/api/users",
+      "headers": { "Content-Type": "application/json" },
+      "body": {
+        "user": {
+          "username": "{{runId}}",
+          "email": "{{runId}}@example.test",
+          "password": "ricochet-test-1"
+        }
+      },
+      "capture": { "token": "user.token" }
+    }
+  ],
+  "operation": { "method": "POST", "urlPattern": "/api/articles" },
+  "steps": [
+    { "id": "login-page", "action": "goto", "url": "/user/login" },
+    { "id": "email", "action": "fill", "selector": "input[type=email]", "value": "{{runId}}@example.test" },
+    { "id": "password", "action": "fill", "selector": "input[type=password]", "value": "ricochet-test-1" },
+    { "id": "signin", "action": "click", "selector": "button[type=submit]" },
+    { "id": "signed-in", "action": "waitFor", "selector": "a[href=\"/profile/{{runId}}\"]", "text": "{{runId}}" },
+    { "id": "new-post", "action": "click", "selector": "a[href=\"/editor\"]" },
+    { "id": "title", "action": "fill", "selector": "input[placeholder=\"Article Title\"]", "value": "Article {{runId}}" },
+    { "id": "description", "action": "fill", "selector": "input[placeholder=\"What's this article about?\"]", "value": "Ricochet fixture article" },
+    { "id": "body", "action": "fill", "selector": "textarea[placeholder=\"Write your article (in markdown)\"]", "value": "Fixture article body." },
+    { "id": "publish", "action": "click", "selector": "button:has-text(\"Publish Article\")", "triggersOperation": true }
+  ],
+  "retry": [
+    { "id": "reload-editor", "action": "reload" },
+    { "id": "title-again", "action": "fill", "selector": "input[placeholder=\"Article Title\"]", "value": "Article {{runId}}" },
+    { "id": "description-again", "action": "fill", "selector": "input[placeholder=\"What's this article about?\"]", "value": "Ricochet fixture article" },
+    { "id": "body-again", "action": "fill", "selector": "textarea[placeholder=\"Write your article (in markdown)\"]", "value": "Fixture article body." },
+    { "id": "publish-again", "action": "click", "selector": "button:has-text(\"Publish Article\")", "triggersOperation": true },
+    { "id": "article-visible", "action": "waitFor", "selector": "h1", "text": "Article {{runId}}" }
+  ],
+  "observer": {
+    "method": "GET",
+    "url": "/api/articles?limit=100",
+    "count": "articles",
+    "filter": {
+      "path": "title",
+      "contains": "{{runId}}",
+      "equals": { "author.username": "{{runId}}" }
+    }
+  },
+  "expected": 1,
+  "intentAgain": []
+}

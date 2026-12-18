@@ -26,6 +26,7 @@ const executionSchema = z.object({
     removed: z.array(stepId), retained: z.array(stepId), replays: z.number().int().min(0).max(30),
     completed: z.boolean(),
   }).optional(),
+  observerChecks: z.array(z.object({ path: z.string(), ok: z.boolean() })).optional(),
   timeline: z.array(z.object({
     kind: z.enum(['reset', 'observer-before', 'request', 'request-fetched', 'commit-observed',
       'commit-not-observed', 'reply-dropped', 'reply-held', 'reply-delivered', 'step',

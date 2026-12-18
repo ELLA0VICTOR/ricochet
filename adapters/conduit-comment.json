@@ -1,0 +1,65 @@
+{
+  "name": "conduit-comment",
+  "baseURL": "http://127.0.0.1:4300",
+  "invariant": "Posting one comment creates exactly one saved comment for this run.",
+  "reset": [
+    {
+      "method": "POST",
+      "url": "/api/users",
+      "headers": { "Content-Type": "application/json" },
+      "body": {
+        "user": {
+          "username": "{{runId}}",
+          "email": "{{runId}}@example.test",
+          "password": "ricochet-test-1"
+        }
+      },
+      "capture": { "token": "user.token" }
+    },
+    {
+      "method": "POST",
+      "url": "/api/articles",
+      "headers": {
+        "Content-Type": "application/json",
+        "Authorization": "Token {{token}}"
+      },
+      "body": {
+        "article": {
+          "title": "Seed {{runId}}",
+          "description": "Ricochet fixture article",
+          "body": "Fixture body for local testing.",
+          "tagList": []
+        }
+      },
+      "capture": { "slug": "article.slug" }
+    }
+  ],
+  "operation": { "method": "POST", "urlPattern": "/api/articles/*/comments" },
+  "steps": [
+    { "id": "login-page", "action": "goto", "url": "/#/login" },
+    { "id": "email", "action": "fill", "selector": "input[type=email]", "value": "{{runId}}@example.test" },
+    { "id": "password", "action": "fill", "selector": "input[type=password]", "value": "ricochet-test-1" },
+    { "id": "signin", "action": "click", "selector": "form button[type=submit]" },
+    { "id": "signed-in", "action": "waitFor", "selector": "nav a[href=\"#/@{{runId}}\"]", "text": "{{runId}}" },
+    { "id": "open-article", "action": "goto", "url": "/#/article/{{slug}}" },
+    { "id": "comment", "action": "fill", "selector": "textarea[placeholder=\"Write a comment...\"]", "value": "Comment {{runId}}" },
+    { "id": "post", "action": "click", "selector": ".comment-form button[type=submit]", "triggersOperation": true }
+  ],
+  "retry": [
+    { "id": "retype", "action": "fill", "selector": "textarea[placeholder=\"Write a comment...\"]", "value": "Comment {{runId}}" },
+    { "id": "post-again", "action": "click", "selector": ".comment-form button[type=submit]" },
+    { "id": "comment-visible", "action": "waitFor", "text": "Comment {{runId}}" }
+  ],
+  "observer": {
+    "method": "GET",
+    "url": "/api/articles/{{slug}}/comments?limit=100",
+    "count": "comments",
+    "filter": { "path": "body", "contains": "{{runId}}" }
+  },
+  "expected": 1,
+  "intentAgain": [
+    { "id": "second-comment", "action": "fill", "selector": "textarea[placeholder=\"Write a comment...\"]", "value": "Comment 2 {{runId}}" },
+    { "id": "post-second", "action": "click", "selector": ".comment-form button[type=submit]", "triggersOperation": true },
+    { "id": "second-visible", "action": "waitFor", "text": "Comment 2 {{runId}}" }
+  ]
+}

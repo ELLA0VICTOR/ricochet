@@ -64,3 +64,45 @@ test('emits exact text waits, including text-only adapter waits', async () => {
   });
   assert.match(code, /getByText\(expand\("Done"\), \{ exact: true \}\)/);
 });
+
+test('Conduit exports compile with reset captures, observer filters, equals and reload', async () => {
+  const options: ts.CompilerOptions = {
+    strict: true, noEmit: true, target: ts.ScriptTarget.ES2023,
+    module: ts.ModuleKind.Node16, lib: ['lib.es2024.d.ts', 'lib.dom.d.ts'],
+  };
+  const host = ts.createCompilerHost(options);
+  const read = host.getSourceFile.bind(host);
+  const files = new Map<string, string>();
+  const cases = [
+    ['conduit-comment.json', 'lost-ack'],
+    ['conduit-comment.json', 'slow-ack'],
+    ['conduit-favorite.json', 'lost-ack'],
+    ['conduit-article.json', 'lost-ack'],
+    ['express-article.json', 'lost-ack'],
+    ['express-favorite.json', 'lost-ack'],
+  ] as const;
+  for (const [file, scenario] of cases) {
+    const { adapter } = await loadAdapter(`adapters/${file}`);
+    const code = renderSpec(adapter, {
+      runId: 'rc-00000000-0000-4000-8000-000000000003', scenario,
+      date: '2026-12-18T00:00:00.000Z', maxRetries: 2, holdMs: 4_000,
+    });
+    const virtual = resolve(`exported/__compile-${file}-${scenario}.spec.ts`);
+    const source = ts.createSourceFile(virtual, code, ts.ScriptTarget.ES2023, true);
+    const imports = source.statements.filter(ts.isImportDeclaration).map(item => item.moduleSpecifier.getText(source));
+    assert.deepEqual(imports, ["'@playwright/test'"]);
+    assert.match(code, /variables\["token"\] = String\(readPath/);
+    assert.match(code, /failedChecks/);
+    if (file === 'conduit-comment.json') assert.match(code, /value\.includes\(needle\)/);
+    if (file === 'conduit-favorite.json') assert.match(code, /headers: expandHeaders\(\{"Authorization":"Token \{\{token\}\}"\}\)/);
+    if (file === 'conduit-article.json') assert.match(code, /await page\.reload\(\{ waitUntil: 'domcontentloaded' \}\)/);
+    if (file === 'express-article.json') assert.match(code, /await page\.reload\(\{ waitUntil: 'domcontentloaded' \}\)/);
+    files.set(virtual, code);
+  }
+  host.getSourceFile = (name, language, ...rest) => files.has(resolve(name))
+    ? ts.createSourceFile(name, files.get(resolve(name))!, language, true)
+    : read(name, language, ...rest);
+  const program = ts.createProgram([...files.keys()], options, host);
+  const diagnostics = ts.getPreEmitDiagnostics(program);
+  assert.equal(diagnostics.length, 0, ts.formatDiagnosticsWithColorAndContext(diagnostics, host));
+});

@@ -8,13 +8,13 @@ import { writeRunReport } from './report';
 import type { Execution } from './runner';
 import { operationRegex, type Scenario } from './scenarios';
 
-const quote = (value: string) => JSON.stringify(value);
+const quote = (value: unknown): string => JSON.stringify(value) ?? 'null';
 type ExportRun = Pick<Execution, 'runId' | 'date' | 'scenario' | 'holdMs' | 'maxRetries'>;
 const descriptions: Record<Scenario, string> = {
-  baseline: 'ordinary checkout must create the expected number of saved results',
-  'lost-ack': 'lost confirmation + retry must not create a second order',
+  baseline: 'ordinary flow must create the expected number of saved results',
+  'lost-ack': 'lost confirmation + retry must preserve the expected saved result count',
   'slow-ack': 'a retry during a slow acknowledgement must preserve the expected count',
-  'intent-twice': 'two separate purchase intents must create two saved orders',
+  'intent-twice': 'two deliberate actions must create the expected number of saved results',
 };
 
 export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string): string {
@@ -47,12 +47,9 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
         && step.action !== 'wait' && step.action !== 'waitFor') {
         add(indent, `priorStatus = await visibleText(expand(${quote(next.selector)}));`);
       }
-      if (duringHold && !['waitFor', 'wait'].includes(step.action) && step.action !== 'click') {
-        add(indent, '// No immediate during-hold action for this step.');
-        continue;
-      }
       switch (step.action) {
-        case 'goto': add(indent, `await page.goto(localURL(${quote(step.url)}));`); break;
+        case 'goto': add(indent, `await page.goto(localURL(${quote(step.url)}), { waitUntil: 'domcontentloaded' });`); break;
+        case 'reload': add(indent, "await page.reload({ waitUntil: 'domcontentloaded' });"); break;
         case 'click': {
           const locator = `page.locator(expand(${quote(step.selector)}))`;
           if (!duringHold) add(indent, `await ${locator}.click();`);
@@ -67,7 +64,18 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
           }
           break;
         }
-        case 'fill': add(indent, `await page.locator(expand(${quote(step.selector)})).fill(expand(${quote(step.value)}));`); break;
+        case 'fill': {
+          const locator = `page.locator(expand(${quote(step.selector)}))`;
+          if (!duringHold) add(indent, `await ${locator}.fill(expand(${quote(step.value)}));`);
+          else {
+            const name = `retryField${index}`;
+            add(indent, `const ${name} = ${locator};`,
+              `if (held && await ${name}.isVisible() && await ${name}.isEditable() && held) {`,
+              `  await ${name}.fill(expand(${quote(step.value)}), { timeout: 500 });`,
+              '}');
+          }
+          break;
+        }
         case 'press': add(indent, `await page.locator(expand(${quote(step.selector)})).press(expand(${quote(step.key)}));`); break;
         case 'wait': add(indent, `await new Promise<void>(resolve => setTimeout(resolve, ${step.ms}));`); break;
         case 'waitFor': {
@@ -94,8 +102,8 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
     `// Invariant: ${adapter.invariant.replace(/[\r\n\u2028\u2029]/g, ' ')}`,
     `// Run: npx playwright test ${argument}`,
     `// Optional BASE_URL override: npx cross-env "BASE_URL=${new URL(adapter.baseURL).origin}" playwright test ${argument}`,
-    "// Start the local app and enable its test hooks before running.",
-    "import { test, expect } from '@playwright/test';", '',
+    '// Start the local app before running; browser traffic is restricted to loopback.',
+    "import { test, expect, type Request } from '@playwright/test';", '',
     `const BASE = process.env.BASE_URL ?? ${quote(adapter.baseURL)};`,
     'const origin = new URL(BASE).origin;',
     'const isLocal = (url: URL) => [\'http:\', \'https:\'].includes(url.protocol)',
@@ -109,34 +117,96 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
     + (adapter.steps.length + scenarioSteps.length * (lost ? run.maxRetries : 1)) * 7_000);
   add(1, `test.setTimeout(${budget});`,
     "const runId = `rc-${crypto.randomUUID()}`;",
-    "const expand = (value: string) => value.replaceAll('{{runId}}', runId);",
+    'const variables: Record<string, string> = { runId };',
+    'const expand = (value: string) => value.replace(/\\{\\{([A-Za-z_][\\w-]*)\\}\\}/g, (_, key: string) => {',
+    "  if (!Object.hasOwn(variables, key)) throw new Error(`Unknown template variable {{${key}}}`);",
+    '  return variables[key];',
+    '});',
+    'const expandJSON = (value: unknown): unknown => {',
+    '  if (typeof value === "string") return expand(value);',
+    '  if (Array.isArray(value)) return value.map(expandJSON);',
+    '  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expandJSON(item)]));',
+    '  return value;',
+    '};',
+    'const expandHeaders = (headers: Record<string, string>) => Object.fromEntries(Object.entries(headers).map(([key, value]) => [key, expand(value)]));',
     'const localURL = (path: string) => {',
     '  const url = new URL(expand(path), origin);',
     "  if (url.origin !== origin) throw new Error('An adapter URL must stay on its local origin');",
     '  return url.href;',
     '};',
-    "await context.route('**/*', route => isLocal(new URL(route.request().url()))",
-    "  ? route.continue() : route.abort('blockedbyclient'));",
+    'const readPath = (value: unknown, path: string): unknown => {',
+    '  let current = value;',
+    '  for (const key of path.split(".")) {',
+    '    if (typeof current !== "object" || current === null || !Object.hasOwn(current, key)) throw new Error(`Missing JSON path ${path}`);',
+    '    current = (current as Record<string, unknown>)[key];',
+    '  }',
+    '  return current;',
+    '};',
+    "await context.route('**/*', route => {",
+    '  const req = route.request();',
+    "  if (isLocal(new URL(req.url()))) return route.continue();",
+    "  if (req.resourceType() === 'image') return route.fulfill({ status: 200, contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==', 'base64') });",
+    "  return route.abort('blockedbyclient');",
+    '});',
     "await context.routeWebSocket('**/*', socket => {",
     "  if (isLocal(new URL(socket.url().replace(/^ws(s?):/, 'http$1:')))) socket.connectToServer();",
     '  else void socket.close();',
     '});', '');
   for (const reset of adapter.reset) {
-    const method = reset.method === 'POST' ? 'request.post' : 'request.fetch';
-    const extra = reset.method === 'POST' ? '' : `method: ${quote(reset.method)}, `;
-    add(1, `expect(await ${method}(localURL(${quote(reset.url)}), { ${extra}maxRedirects: 0, timeout: 10000 })).toBeOK();`);
+    const headers = { ...(reset.headers ?? {}) };
+    if (reset.body !== undefined && !Object.keys(headers).some(key => key.toLowerCase() === 'content-type')) {
+      headers['Content-Type'] = 'application/json';
+    }
+    add(1, '{',
+      `  const response = await request.fetch(localURL(${quote(reset.url)}), {`,
+      `    method: ${quote(reset.method)},`,
+      ...(Object.keys(headers).length ? [`    headers: expandHeaders(${quote(headers)}),`] : []),
+      ...(reset.body === undefined ? [] : [`    data: JSON.stringify(expandJSON(${quote(reset.body)})),`]),
+      '    maxRedirects: 0,',
+      '    timeout: 10000,',
+      '  });',
+      '  expect(response).toBeOK();');
+    if (reset.capture) {
+      add(1, '  const body: unknown = await response.json();');
+      for (const [name, path] of Object.entries(reset.capture)) {
+        add(1, `  variables[${quote(name)}] = String(readPath(body, ${quote(path)}));`);
+      }
+    }
+    add(1, '}');
   }
-  add(1, 'const observe = async () => {',
-    `  const response = await request.get(localURL(${quote(adapter.observer.url)}), { maxRedirects: 0, timeout: 5000 });`,
+  add(1, 'const observe = async (): Promise<{ count: number; failedChecks: string[] }> => {',
+    `  const response = await request.get(localURL(${quote(adapter.observer.url)}), {`,
+    ...(adapter.observer.headers ? [`    headers: expandHeaders(${quote(adapter.observer.headers)}),`] : []),
+    '    maxRedirects: 0,',
+    '    timeout: 5000,',
+    '  });',
     "  if (!response.ok()) throw new Error(`Observer returned HTTP ${response.status()}`);",
-    '  let value: unknown = await response.json();',
-    `  for (const key of ${JSON.stringify(adapter.observer.count.split('.'))}) {`,
-    "    if (typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) throw new Error('Missing observer count path');",
-    '    value = (value as Record<string, unknown>)[key];',
-    '  }',
-    "  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new Error('Invalid observer count');",
-    '  return value;',
-    '};');
+    '  const body: unknown = await response.json();');
+  if (adapter.observer.filter) {
+    add(1, '  let count: number;',
+      `  const items = readPath(body, ${quote(adapter.observer.count)});`,
+      '  if (!Array.isArray(items)) throw new Error("Observer filter path is not an array");',
+      `  const needle = expand(${quote(adapter.observer.filter.contains)});`,
+      '  count = items.filter(item => {',
+      '    try {',
+      `      const value = readPath(item, ${quote(adapter.observer.filter.path)});`,
+      '      if (typeof value !== "string" || !value.includes(needle)) return false;',
+      ...(adapter.observer.filter.equals
+        ? [`      return Object.entries(${quote(adapter.observer.filter.equals)}).every(([path, expected]) => readPath(item, path) === expand(expected));`]
+        : ['      return true;']),
+      '    } catch { return false; }',
+      '  }).length;');
+  } else {
+    add(1, `  const value = readPath(body, ${quote(adapter.observer.count)});`,
+      '  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new Error("Invalid observer count");',
+      '  const count: number = value;');
+  }
+  add(1, '  const failedChecks: string[] = [];');
+  for (const [path, expected] of Object.entries(adapter.observer.equals ?? {})) {
+    const expectedCode = typeof expected === 'string' ? `expand(${quote(expected)})` : JSON.stringify(expected);
+    add(1, `  if (readPath(body, ${quote(path)}) !== ${expectedCode}) failedChecks.push(${quote(path)});`);
+  }
+  add(1, '  return { count, failedChecks };', '};');
   if (waitsForNewText) {
     add(1, 'const visibleText = async (selector: string) => {',
       '  const locator = page.locator(selector);',
@@ -147,11 +217,26 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
       String.raw`  return new RegExp('^' + (escaped ? '(?!' + escaped + '$)' : '') + '[\\s\\S]*\\S[\\s\\S]*$');`,
       '};');
   }
-  if (lost) add(1, 'const before = await observe();', 'let committed = false;', 'let failures = 0;',
+  if (lost) add(1, 'const beforeResult = await observe();', 'const before = beforeResult.count;', 'let committed = false;');
+  add(1, 'let failures = 0;', 'let settledCount = 0;', 'const settledRequests = new WeakSet<object>();',
+    'const isOperationURL = (raw: string) => {',
+    '  const url = new URL(raw);',
+    '  return url.origin === origin && operation.test(url.pathname);',
+    '};',
+    'const settle = (req: Request) => {',
+    `  if (req.method() === ${quote(adapter.operation.method)} && isOperationURL(req.url()) && !settledRequests.has(req)) {`,
+    '    settledRequests.add(req);',
+    '    settledCount++;',
+    '  }',
+    '};',
+    "page.on('response', response => settle(response.request()));",
     "page.on('requestfailed', req => {",
-    '  const url = new URL(req.url());',
-    `  if (url.origin === origin && operation.test(url.pathname) && req.method() === ${quote(adapter.operation.method)}) failures++;`,
-    '});');
+    `  if (req.method() === ${quote(adapter.operation.method)} && isOperationURL(req.url())) failures++;`,
+    '  settle(req);',
+    '});',
+    'const waitForSettled = async (target: number) => {',
+    '  await expect.poll(() => settledCount, { timeout: 10000 }).toBeGreaterThanOrEqual(target);',
+    '};');
   if (slow) add(1, 'let held = false;', 'let delivered = false;',
     'const onHeld = Promise.withResolvers<void>();', 'const onDelivered = Promise.withResolvers<void>();');
   add(1, 'let seen = 0;',
@@ -162,8 +247,8 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
   if (lost) add(2, 'if (seen === 1) {',
     '  await route.fetch({ headers, maxRedirects: 0, timeout: 10000 });',
     '  const after = await observe().catch(() => null);',
-    '  committed = after !== null && after > before;',
-    '  console.log(`Commit observed before abort: ${committed} (orders=${after ?? "unknown"})`);',
+    '  committed = after !== null && after.count > before;',
+    '  console.log(`Commit observed before abort: ${committed} (saved=${after?.count ?? "unknown"})`);',
     "  return route.abort('connectionreset');",
     '}');
   if (slow) add(2, 'if (seen === 1) {',
@@ -185,20 +270,27 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
       'await onHeld.promise;');
     emitSteps(adapter.retry, 2, true);
   } : undefined);
+  add(1, 'await waitForSettled(seen || 1);');
   if (lost) {
     add(1, "expect(committed, 'commit must be observed before the reply is dropped').toBe(true);",
       `for (let attempt = 0; attempt < ${run.maxRetries}; attempt++) {`,
       '  const failuresBefore = failures;');
     emitSteps(adapter.retry, 2);
+    add(2, 'await waitForSettled(seen || 1);');
     add(2, 'if (failures === failuresBefore) break;');
     add(1, '}');
   }
   if (slow) add(1, "expect(seen, 'expected the configured operation to be seen').toBeGreaterThan(0);",
     'await onDelivered.promise;');
-  if (scenario === 'intent-twice') emitSteps(adapter.intentAgain, 1);
+  if (scenario === 'intent-twice') {
+    emitSteps(adapter.intentAgain, 1);
+    add(1, 'await waitForSettled(seen || 1);');
+  }
   add(1, "expect(seen, 'expected the configured operation to be seen').toBeGreaterThan(0);",
-    'const count = await observe();',
+    'const result = await observe();',
+    'const count = result.count;',
     'console.log(`Saved results: ${count}`);',
+    'expect(result.failedChecks).toEqual([]);',
     `expect(count).toBe(${expected});`);
   add(0, '});', '');
   return lines.join('\n');

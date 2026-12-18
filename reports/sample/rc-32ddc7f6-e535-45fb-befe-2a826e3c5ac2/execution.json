@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "runId": "rc-32ddc7f6-e535-45fb-befe-2a826e3c5ac2",
+  "date": "2026-12-18T14:17:26.761Z",
+  "adapter": {
+    "name": "conduit-comment",
+    "path": "adapters\\conduit-comment.json",
+    "sha256": "1da144b5f781152e8100b30c7b4dc14e60369f052b483f59c7843e4c3defcdb0"
+  },
+  "scenario": "intent-twice",
+  "invariant": "Posting one comment creates exactly one saved comment for this run.",
+  "expected": 2,
+  "observed": 2,
+  "holdMs": 4000,
+  "maxRetries": 2,
+  "verdict": "PASS",
+  "exportPath": "exported/conduit-comment-intent-twice.spec.ts",
+  "timeline": [
+    {
+      "atMs": 139,
+      "kind": "reset",
+      "status": 200,
+      "note": "Reset 1"
+    },
+    {
+      "atMs": 148,
+      "kind": "reset",
+      "status": 200,
+      "note": "Reset 2"
+    },
+    {
+      "atMs": 511,
+      "kind": "step",
+      "step": "Steps: login-page (goto)",
+      "screenshot": "screens/01-login-page.png"
+    },
+    {
+      "atMs": 633,
+      "kind": "step",
+      "step": "Steps: email (fill)",
+      "screenshot": "screens/02-email.png"
+    },
+    {
+      "atMs": 725,
+      "kind": "step",
+      "step": "Steps: password (fill)",
+      "screenshot": "screens/03-password.png"
+    },
+    {
+      "atMs": 872,
+      "kind": "step",
+      "step": "Steps: signin (click)",
+      "screenshot": "screens/04-signin.png"
+    },
+    {
+      "atMs": 1085,
+      "kind": "step",
+      "step": "Steps: signed-in (waitFor)",
+      "screenshot": "screens/05-signed-in.png"
+    },
+    {
+      "atMs": 1182,
+      "kind": "step",
+      "step": "Steps: open-article (goto)",
+      "screenshot": "screens/06-open-article.png"
+    },
+    {
+      "atMs": 1283,
+      "kind": "step",
+      "step": "Steps: comment (fill)",
+      "screenshot": "screens/07-comment.png"
+    },
+    {
+      "atMs": 1335,
+      "kind": "request",
+      "requestId": "rc-32ddc7f6-e535-45fb-befe-2a826e3c5ac2-1"
+    },
+    {
+      "atMs": 1441,
+      "kind": "step",
+      "step": "Steps: post (click)",
+      "screenshot": "screens/08-post.png"
+    },
+    {
+      "atMs": 1551,
+      "kind": "step",
+      "step": "Second intent: second-comment (fill)",
+      "screenshot": "screens/09-second-comment.png"
+    },
+    {
+      "atMs": 1601,
+      "kind": "request",
+      "requestId": "rc-32ddc7f6-e535-45fb-befe-2a826e3c5ac2-2"
+    },
+    {
+      "atMs": 1703,
+      "kind": "step",
+      "step": "Second intent: post-second (click)",
+      "screenshot": "screens/10-post-second.png"
+    },
+    {
+      "atMs": 1803,
+      "kind": "step",
+      "step": "Second intent: second-visible (waitFor)",
+      "screenshot": "screens/11-second-visible.png"
+    },
+    {
+      "atMs": 1810,
+      "kind": "observer-final",
+      "count": 2
+    }
+  ]
+}

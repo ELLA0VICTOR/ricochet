@@ -3,8 +3,8 @@ import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium, expect, request, type Browser, type Page } from '@playwright/test';
-import { appURL, render, type AdapterSource, type Step } from './adapter-schema';
-import { createObserver } from './observer';
+import { appURL, render, renderHeaders, renderJSON, type AdapterSource, type Step, type TemplateVars } from './adapter-schema';
+import { createObserver, readPath } from './observer';
 import {
   attachScenario, defaultHoldMs, defaultMaxRetries, escapeRegex, restrictContext, type Scenario,
 } from './scenarios';
@@ -33,10 +33,11 @@ export type Execution = {
   maxRetries: number;
   exportPath: string;
   minimization?: Minimization;
+  observerChecks?: { path: string; ok: boolean }[];
   timeline: TimelineEvent[];
 };
 
-const uiTimeout = 6_000;
+const uiTimeout = 10_000;
 const newRunId = () => `rc-${randomUUID()}`;
 
 type AttemptOptions = {
@@ -45,9 +46,9 @@ type AttemptOptions = {
   reportsDir?: string;
 };
 
-async function previousText(page: Page, step: Step | undefined, runId: string): Promise<string> {
+async function previousText(page: Page, step: Step | undefined, vars: TemplateVars): Promise<string> {
   if (step?.action !== 'waitFor' || !step.selector || step.text !== undefined) return '';
-  const locator = page.locator(render(step.selector, runId));
+  const locator = page.locator(render(step.selector, vars));
   return await locator.isVisible() ? locator.innerText({ timeout: uiTimeout }) : '';
 }
 
@@ -65,8 +66,8 @@ export async function runScenario(
   const date = new Date().toISOString();
   const timeline = new Timeline();
   const expected = adapter.expected * (scenario === 'intent-twice' ? 2 : 1);
-  const resetNeedsId = adapter.reset.some(item => item.url.includes('{{runId}}'));
-  let runId = resetNeedsId ? newRunId() : '';
+  const runId = newRunId();
+  const vars: TemplateVars = { runId };
   const api = await request.newContext({ timeout: 10_000 });
   let observed: number | null = null;
   let note: string | undefined;
@@ -74,10 +75,17 @@ export async function runScenario(
   let screenshotIndex = 0;
   let context: Awaited<ReturnType<Browser['newContext']>> | undefined;
   let fault: Awaited<ReturnType<typeof attachScenario>> | undefined;
+  let observer: ReturnType<typeof createObserver> | undefined;
   try {
     for (const [index, reset] of adapter.reset.entries()) {
-      const res = await api.fetch(appURL(adapter.baseURL, reset.url, runId), {
-        method: reset.method, maxRedirects: 0,
+      const headers = renderHeaders(reset.headers, vars);
+      if (reset.body !== undefined && !Object.keys(headers).some(key => key.toLowerCase() === 'content-type')) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await api.fetch(appURL(adapter.baseURL, reset.url, vars), {
+        method: reset.method, headers,
+        ...(reset.body === undefined ? {} : { data: renderJSON(reset.body, vars) }),
+        maxRedirects: 0,
       });
       try {
         timeline.add('reset', { status: res.status(), note: `Reset ${index + 1}` });
@@ -85,14 +93,24 @@ export async function runScenario(
           note = `Reset ${index + 1} returned HTTP ${res.status()}`;
           throw new Error(note);
         }
+        if (reset.capture) {
+          const body: unknown = await res.json();
+          for (const [name, path] of Object.entries(reset.capture)) {
+            const value = readPath(body, path);
+            if (typeof value !== 'string' && typeof value !== 'number' && typeof value !== 'boolean') {
+              throw new Error(`Reset ${index + 1} capture "${name}" is not a scalar`);
+            }
+            vars[name] = String(value);
+          }
+        }
       } finally {
         await res.dispose();
       }
     }
-    runId ||= newRunId();
     const screens = join(reportsDir, runId, 'screens');
     await mkdir(screens, { recursive: true });
-    const observe = createObserver(api, adapter, runId);
+    observer = createObserver(api, adapter, vars);
+    const observe = observer.observe;
     let before: number | null = null;
     if (scenario === 'lost-ack') {
       stage = 'initial observer';
@@ -105,7 +123,7 @@ export async function runScenario(
     await restrictContext(context);
     const page = await context.newPage();
     page.setDefaultTimeout(uiTimeout);
-    page.setDefaultNavigationTimeout(10_000);
+    page.setDefaultNavigationTimeout(30_000);
     fault = await attachScenario({ page, adapter, scenario, runId, before, observe, timeline, holdMs });
     const controller = fault;
 
@@ -118,17 +136,32 @@ export async function runScenario(
         const label = `${phase}: ${step.id} (${step.action})`;
         let outcome: 'step' | 'step-blocked' | 'step-failed' = 'step';
         let stepNote: string | undefined;
-        const select = (value: string) => page.locator(render(value, runId));
+        const select = (value: string) => page.locator(render(value, vars));
         try {
           if (step.action !== 'wait' && step.action !== 'waitFor') {
-            prior = await previousText(page, nextWait(steps, index), runId);
+            prior = await previousText(page, nextWait(steps, index), vars);
           }
           if (duringHold && !['waitFor', 'wait'].includes(step.action)) {
             // A user can press during the hold, but a disabled control must not queue
             // a Playwright click that lands only after the response is delivered.
+            if (step.action === 'fill') {
+              const field = select(step.selector);
+              if (!controller.held || !await field.isVisible() || !await field.isEditable()) {
+                outcome = 'step-blocked';
+                stepNote = 'Retry field was not editable before delivery';
+              } else {
+                try {
+                  await field.fill(render(step.value, vars), { timeout: 500 });
+                } catch {
+                  outcome = 'step-blocked';
+                  stepNote = 'Retry field could not be filled before delivery';
+                }
+              }
+              continue;
+            }
             if (step.action !== 'click') {
               outcome = 'step-blocked';
-              stepNote = 'Only an immediate click can be attempted during a held reply';
+              stepNote = 'Only an immediate click or fill can be attempted during a held reply';
               continue;
             }
             const button = select(step.selector);
@@ -144,13 +177,14 @@ export async function runScenario(
             continue;
           }
           switch (step.action) {
-            case 'goto': await page.goto(appURL(adapter.baseURL, step.url, runId)); break;
+            case 'goto': await page.goto(appURL(adapter.baseURL, step.url, vars), { waitUntil: 'domcontentloaded' }); break;
+            case 'reload': await page.reload({ waitUntil: 'domcontentloaded' }); break;
             case 'click': await select(step.selector).click(); break;
-            case 'fill': await select(step.selector).fill(render(step.value, runId)); break;
-            case 'press': await select(step.selector).press(render(step.key, runId)); break;
+            case 'fill': await select(step.selector).fill(render(step.value, vars)); break;
+            case 'press': await select(step.selector).press(render(step.key, vars)); break;
             case 'wait': await delay(step.ms); break;
             case 'waitFor': {
-              const text = step.text === undefined ? undefined : render(step.text, runId);
+              const text = step.text === undefined ? undefined : render(step.text, vars);
               const timeout = uiTimeout + (scenario === 'slow-ack' ? holdMs : 0);
               if (!step.selector) {
                 await expect(page.getByText(text!, { exact: true })).toBeVisible({ timeout });
@@ -198,16 +232,19 @@ export async function runScenario(
       triedSlow = true;
       if (await controller.waitForHold()) await playSteps(adapter.retry, 'Slow retry', true);
     });
+    if (controller.seen > 0) await controller.waitForSettled(controller.seen);
 
     if (scenario === 'lost-ack' && controller.commitObserved && !controller.routeFailed) {
       for (let i = 1; i <= maxRetries && adapter.retry.length; i++) {
         const failuresBefore = controller.failureCount;
         await playSteps(adapter.retry, `Retry ${i}`);
+        if (controller.seen > 0) await controller.waitForSettled(controller.seen);
         // A non-2xx response is still a delivered reply (not another lost ack).
         if (controller.failureCount === failuresBefore) break;
       }
     } else if (scenario === 'intent-twice') {
       await playSteps(adapter.intentAgain, 'Second intent');
+      if (controller.seen > 0) await controller.waitForSettled(controller.seen);
     }
 
     await controller.finishFault();
@@ -221,6 +258,8 @@ export async function runScenario(
     else {
       observed = await observe();
       if (observed !== null) timeline.add('observer-final', { count: observed });
+      const failed = observer.checks().filter(check => !check.ok).map(check => check.path);
+      if (failed.length) note = `Observer check failed: ${failed.join(', ')}`;
     }
   } catch {
     if (scenario === 'lost-ack' && fault && !fault.commitObserved) note = 'Commit not observed before abort';
@@ -230,13 +269,14 @@ export async function runScenario(
     await api.dispose();
   }
 
-  runId ||= newRunId();
   if (note) timeline.add('note', { note });
+  const observerChecks = observer?.checks();
   return {
     version: 1, runId, date, adapter: { name: adapter.name, path: source.path, sha256: source.sha256 },
     scenario, invariant: adapter.invariant, expected, observed, note, holdMs, maxRetries,
-    verdict: observed === null ? 'UNVERIFIED' : observed === expected ? 'PASS' : 'FAIL',
+    verdict: observed === null ? 'UNVERIFIED' : observed === expected && !note?.startsWith('Observer check failed') ? 'PASS' : 'FAIL',
     exportPath: `exported/${adapter.name}-${scenario}.spec.ts`,
+    ...(observerChecks?.length ? { observerChecks } : {}),
     timeline: timeline.events,
   };
 }

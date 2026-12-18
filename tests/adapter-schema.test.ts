@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
-import { adapterSchema, appURL, loadAdapter, render } from '../src/adapter-schema';
+import { adapterSchema, appURL, loadAdapter, render, renderHeaders, renderJSON } from '../src/adapter-schema';
 import { readCount } from '../src/observer';
 import { summarizeRuns, type Execution } from '../src/runner';
 import { operationRegex } from '../src/scenarios';
@@ -31,7 +31,7 @@ test('bad adapters fail with field-level errors; a missing observer is allowed',
     ...adapter,
     baseURL: 'https://example.test',
     operation: { method: 'POST', urlPattern: '//example.test' },
-    observer: { method: 'POST', url: '/obs?bad={{code}}', count: 'orders[0] + 5' },
+    observer: { method: 'POST', url: '/obs?bad={{bad name}}', count: 'orders[0] + 5' },
   });
   assert.ok(!bad.success);
   for (const name of ['baseURL', 'operation.urlPattern', 'observer.method', 'observer.url',
@@ -45,6 +45,23 @@ test('bad adapters fail with field-level errors; a missing observer is allowed',
   }
   assert.ok(adapterSchema.safeParse({ ...adapter, observer: undefined }).success);
   await assert.rejects(loadAdapter('package.json'), /Bad adapter "package.json":\n {2}- baseURL:/);
+});
+
+test('Conduit adapters validate captured reset variables, headers, filters, equals and reload', async () => {
+  const { adapter: comment } = await loadAdapter('adapters/conduit-comment.json');
+  const { adapter: favorite } = await loadAdapter('adapters/conduit-favorite.json');
+  const { adapter: article } = await loadAdapter('adapters/conduit-article.json');
+  const vars = { runId: 'rc-test', token: 'synthetic-token', slug: 'seed-slug' };
+  assert.deepEqual(comment.reset[0].capture, { token: 'user.token' });
+  assert.equal((renderJSON(comment.reset[0].body, vars) as { user: { username: string } }).user.username, 'rc-test');
+  assert.equal(renderHeaders(comment.reset[1].headers, vars).Authorization, 'Token synthetic-token');
+  assert.equal(render(comment.observer!.url, vars), '/api/articles/seed-slug/comments?limit=100');
+  assert.equal(comment.observer!.filter!.contains, '{{runId}}');
+  assert.equal(favorite.observer!.equals!['article.favorited'], true);
+  assert.equal(article.retry[0].action, 'reload');
+  assert.equal(article.observer!.filter!.equals!['author.username'], '{{runId}}');
+  assert.throws(() => render('{{missing}}', vars), /Unknown template variable/);
+  assert.throws(() => appURL(comment.baseURL, '//example.test/{{slug}}', vars), /local origin/);
 });
 
 test('mixed verified results are flaky and an unverified run is not a lost-ack result', () => {
