@@ -1,4 +1,5 @@
 # Ricochet
+Website and docs: https://ricochet-site-three.vercel.app
 
 **Ricochet writes the test your checkout is missing.**
 
