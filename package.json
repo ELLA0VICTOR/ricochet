@@ -5,16 +5,23 @@
   "engines": {
     "node": ">=22"
   },
+  "bin": {
+    "ricochet": "bin/ricochet.cjs"
+  },
   "scripts": {
+    "ricochet": "tsx src/cli.ts",
     "store:buggy": "cross-env STORE_MODE=buggy tsx fixtures/store/server.ts",
     "store:fixed": "cross-env STORE_MODE=fixed tsx fixtures/store/server.ts",
     "store:naive": "cross-env STORE_MODE=naive tsx fixtures/store/server.ts"
   },
   "dependencies": {
-    "express": "5.2.1"
+    "express": "5.2.1",
+    "zod": "4.3.6"
   },
   "devDependencies": {
     "@playwright/test": "1.58.2",
+    "@types/express": "5.0.6",
+    "@types/node": "22.19.7",
     "cross-env": "10.1.0",
     "tsx": "4.21.0",
     "typescript": "5.9.3"
