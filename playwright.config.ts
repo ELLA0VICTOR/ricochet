@@ -1,4 +1,10 @@
 import { defineConfig } from '@playwright/test';
 
-// Both CP1 specs call the fixture's global reset hook.
-export default defineConfig({ workers: 1 });
+export default defineConfig({
+  testDir: '.',
+  // An explicitly selected local export must still run even though Git ignores it.
+  respectGitIgnore: false,
+  testIgnore: ['**/node_modules/**', '**/dist/**', '**/reports/**', '**/test-results/**'],
+  // The fixture exposes a global reset hook.
+  workers: 1,
+});

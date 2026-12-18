@@ -1,6 +1,6 @@
 {
   "name": "ricochet-cli",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -14,6 +14,8 @@
     "build": "tsc -p tsconfig.build.json",
     "repeat": "tsx scripts/repeatability.ts",
     "ci:store": "tsx scripts/ci-store.ts",
+    "conduit:moleculer": "node scripts/local-realworld.mjs moleculer",
+    "conduit:express": "node scripts/local-realworld.mjs express",
     "store:buggy": "cross-env STORE_MODE=buggy tsx fixtures/store/server.ts",
     "store:fixed": "cross-env STORE_MODE=fixed tsx fixtures/store/server.ts",
     "store:naive": "cross-env STORE_MODE=naive tsx fixtures/store/server.ts"

@@ -4,3 +4,4 @@ node_modules/
 !/reports/sample/
 .env
 test-results/
+/exported/repro/
