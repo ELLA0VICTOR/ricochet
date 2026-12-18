@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ricochet docs</title>
+<meta name="description" content="Ricochet documentation: install, quick start, real-app targets, scenarios, retry paths, verdicts, export, adapters, commands and limitations.">
+<link rel="canonical" href="https://ricochet-site-three.vercel.app/docs">
+<meta name="theme-color" content="#13111c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ricochet docs">
+<meta property="og:description" content="Install, quick start, scenarios, retry paths, verdicts and export for Ricochet.">
+<meta property="og:url" content="https://ricochet-site-three.vercel.app/docs">
+<meta property="og:image" content="https://ricochet-site-three.vercel.app/assets/og.v1.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ricochet docs">
+<meta name="twitter:description" content="Install, quick start, scenarios, retry paths, verdicts and export for Ricochet.">
+<meta name="twitter:image" content="https://ricochet-site-three.vercel.app/assets/og.v1.png">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-600-normal.v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-latin-400-normal.v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.v2.css">
+<script src="/assets/docs.v1.js" defer></script>
+</head>
+<body class="docs-page">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></symbol>
+    <symbol id="i-cut" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h6M15 12h6M10 8l4 8M14 8l-4 8"/></symbol>
+    <symbol id="i-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.6M20 4v4.6h-4.6M20 12a8 8 0 0 1-13.7 5.7L4 15.4M4 20v-4.6h4.6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 7v3a4 4 0 0 0 4 4h0a2 2 0 0 1 2 2v4M18 7v3a4 4 0 0 1-4 4h-2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-cursor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+    <symbol id="i-form" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h5M8 17h3"/></symbol>
+    <symbol id="i-reload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></symbol>
+    <symbol id="i-db" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="logo" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#fff"/><path d="M5 22.5 13 9l6 11 4.5-6.5L27 18" fill="none" stroke="#13111c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="27" cy="18" r="2.4" fill="#13111c"/></symbol>
+  </defs>
+</svg>
+
+
+<header class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="/" aria-label="Ricochet home"><svg><use href="#logo"/></svg>Ricochet</a>
+    <ul>
+      <li><a href="/#how">How it works</a></li>
+      <li><a href="/#scenarios">Scenarios</a></li>
+      <li><a href="/#proof">Results</a></li>
+      <li><a href="/docs">Docs</a></li>
+    </ul>
+    <div class="right">
+      <a class="hide-m" href="https://github.com/ELLA0VICTOR/ricochet">GitHub</a>
+      <a class="btn btn-dark btn-sm" href="/docs#quick-start">Run a scan</a>
+    </div>
+  </div>
+</header>
+<main>
+<div class="docs wrap">
+  <aside class="dside" aria-label="Docs sections">
+    <b>Get started</b>
+    <a href="/docs#install">Install</a><a href="/docs#quick-start">Quick start</a><a href="/docs#conduit">Real-app targets</a>
+    <b>Concepts</b>
+    <a href="/docs#scenarios">Scenarios</a><a href="/docs#retry">Retry paths</a><a href="/docs#verdicts">Verdicts</a><a href="/docs#export">Export</a>
+    <b>Reference</b>
+    <a href="/docs#adapters">Writing an adapter</a><a href="/docs#commands">Commands</a><a href="/docs#limitations">Limitations</a>
+  </aside>
+  <article class="dbody">
+    <p class="dkick">Documentation</p>
+    <h1>Ricochet docs</h1>
+    <p class="dlede">Ricochet is for engineers who ship apps that write data users expect to be saved once. A success message tells you what the browser saw, not what the server saved. Ricochet turns that ambiguous outcome into a saved-state assertion you can run in CI.</p>
+
+    <h2 id="install">Install</h2>
+    <p>Use Git and Node.js 22 or newer. The walkthrough below was captured on Windows with Node v24.22.3. Run the commands from the repo root. In PowerShell use <code>npm.cmd</code> and <code>npx.cmd</code> (including the npm command after <code>cross-env</code>); Git Bash can use the commands as shown. The fresh-clone timings are in <a href="https://github.com/ELLA0VICTOR/ricochet/blob/main/RESULTS.md#cp6-fresh-clone-verification">RESULTS.md</a>.</p>
+    <pre class="dk"><code>git clone https://github.com/ELLA0VICTOR/ricochet
+cd ricochet
+npm ci --no-audit --no-fund</code></pre>
+    <pre class="dk out"><code>added 97 packages in 14s</code></pre>
+    <pre class="dk"><code>npx playwright install chromium</code></pre>
+    <p class="dnote">The npm package named <code>ricochet</code> is an unrelated project. Install from the repository.</p>
+
+    <h2 id="quick-start">Quick start: scan the store fixture</h2>
+    <p>Leave the fixture running in terminal A:</p>
+    <pre class="dk"><code>npx cross-env TEST_HOOKS=1 npm run store:buggy</code></pre>
+    <pre class="dk out"><code>Ricochet store (buggy) at http://localhost:4100; test hooks on</code></pre>
+    <p>Run the scan in terminal B:</p>
+    <pre class="dk"><code>npx ricochet scan --adapter adapters/store-checkout.json</code></pre>
+    <pre class="dk out"><code>baseline: PASS (expected 1, observed 1) rc-a69d9e8b-030c-493d-a335-983706800c18
+<span class="r">lost-ack: FAIL (expected 1, observed 2) rc-d9526ac8-5e8e-4626-838d-d97d960ac9a5</span>
+slow-ack: PASS (expected 1, observed 1) rc-c70d2bd5-5b56-4057-8602-875fb74b8d4e
+intent-twice: PASS (expected 2, observed 2) rc-960af394-a59b-4aa8-92cf-dfd1e042d580
+reports\scan-store-checkout.html</code></pre>
+    <p>Open <code>reports/scan-store-checkout.html</code> to inspect each run. A completed scan can exit 0 while reporting a failed invariant. Stop the store fixture before <code>npm test</code>, because the tests start their own server on port 4100. Run IDs and install times will differ on your machine. All test traffic stays on loopback.</p>
+
+    <h2 id="conduit">Real-app targets</h2>
+    <p>Ricochet ships launchers for two independent RealWorld Conduit backends. The first launch clones and installs the target under <code>../ricochet-targets/</code>, so the first install takes longer (79.17 s for Moleculer and 124.95 s for Express in the cold Windows run). It does not use a hosted demo and needs no Docker or PostgreSQL.</p>
+    <h3>Moleculer Conduit</h3>
+    <pre class="dk"><code>npm run conduit:moleculer</code></pre>
+    <pre class="dk out"><code>Using moleculer-examples@7f36e3518cd9e2f9afb5d708c82758fd2f30de67
+Ricochet target moleculer ready: http://127.0.0.1:4300</code></pre>
+    <pre class="dk"><code>npx ricochet scan --adapter adapters/conduit-comment.json</code></pre>
+    <pre class="dk out"><code>baseline: PASS (expected 1, observed 1) rc-697a2a8b-25aa-499c-90f5-9f8aa42aa344
+<span class="r">lost-ack: FAIL (expected 1, observed 2) rc-a058455f-81ab-49ad-a727-cf8f34dc4dbc</span>
+<span class="r">slow-ack: FAIL (expected 1, observed 2) rc-85b87f01-154c-4168-ac04-cc08f267ba67</span>
+intent-twice: PASS (expected 2, observed 2) rc-3c1c87bc-09b0-417b-9702-c6142e2e4ac8
+reports\scan-conduit-comment.html</code></pre>
+    <h3>Express Conduit</h3>
+    <pre class="dk"><code>npm run conduit:express</code></pre>
+    <pre class="dk out"><code>Using express-sequelize-nextjs-realworld@b7f8b80dec84ec6472487fe11585bb3b99e0818e
+Ricochet target express ready: http://127.0.0.1:4301</code></pre>
+    <pre class="dk"><code>npx ricochet run --adapter adapters/express-article.json --scenario baseline</code></pre>
+    <pre class="dk out"><code>baseline: PASS (expected 1, observed 1) rc-5f76dae7-2c1d-430d-80c8-e9446874f598</code></pre>
+    <p>Both launchers bind to <code>127.0.0.1</code>. Moleculer uses in-memory NeDB; the Express target uses a SQLite file in its own checkout. Stop any other process on port 4100, 4300 or 4301 first. Stop each target with Ctrl+C when you finish. The Express target?s older dependencies can emit install or engine warnings; see <a href="https://github.com/ELLA0VICTOR/ricochet/blob/main/RESULTS.md">RESULTS.md</a> for the tested runtime.</p>
+
+    <h2 id="scenarios">Scenarios</h2>
+    <div class="dtable"><table>
+      <thead><tr><th>Scenario</th><th>What it checks</th></tr></thead>
+      <tbody>
+        <tr><td>baseline</td><td>One successful action saves one record.</td></tr>
+        <tr><td>lost-ack</td><td>One retry after the first reply is dropped does not save a second record.</td></tr>
+        <tr><td>slow-ack</td><td>A retry is attempted while the reply is held, only if the controls permit it.</td></tr>
+        <tr><td>intent-twice</td><td>Two deliberate actions save two records. Rejecting all repeats fails this control.</td></tr>
+      </tbody>
+    </table></div>
+    <p>For a lost acknowledgement, Playwright sends the original request with <code>route.fetch()</code>, checks saved state through a separate read-only observer, then drops the browser reply with <code>route.abort('connectionreset')</code>. If the observer cannot verify the first save, the run is not counted as a lost-ack result.</p>
+    <pre class="dk"><code>Adapter → reset + browser steps → saved-state observer → verdict + Playwright spec
+                                  ↑
+                         reply dropped or held</code></pre>
+
+    <h2 id="retry">Retry paths</h2>
+    <p>The retry represents a person, not code added to the app. Depending on what the real UI permits, that person can:</p>
+    <ol><li><b>Click again.</b> The store adapter's retry clicks <code>[data-testid=place-order]</code> a second time.</li><li><b>Refill a cleared form and submit.</b> The Conduit comment adapter retypes the comment and posts again.</li><li><b>Reload a stuck form, refill it and submit.</b> The article adapters reload the editor, fill title, description and body, and publish again.</li></ol>
+    <p>The adapter records which path it uses.</p>
+
+    <h2 id="verdicts">Verdicts</h2>
+    <p>The final verdict uses the saved-state count, not a toast, status code or request count.</p>
+    <div class="dtable"><table><tbody>
+      <tr><td><span class="tag ok">PASS</span></td><td>The observed count matches what the adapter expects.</td></tr>
+      <tr><td><span class="tag bad">FAIL</span></td><td>The observed count differs, for example two saved orders after one checkout.</td></tr>
+      <tr><td><span class="tag pu">FLAKY</span></td><td>Repeat runs gave mixed results. Ricochet reports the counts.</td></tr>
+      <tr><td><span class="tag pu">UNVERIFIED</span></td><td>Ricochet could not establish the outcome, for example because it could not observe the first save.</td></tr>
+    </tbody></table></div>
+
+    <h2 id="export">Export a regression</h2>
+    <p>Keep Moleculer Conduit running and replace <code>RUN_ID</code> with the id from your <code>lost-ack: FAIL</code> line.</p>
+    <pre class="dk"><code>npx ricochet export RUN_ID --out exported/repro</code></pre>
+    <pre class="dk out"><code>exported\repro\conduit-comment-lost-ack.spec.ts</code></pre>
+    <pre class="dk"><code>npx playwright test exported/repro/conduit-comment-lost-ack.spec.ts --reporter=list</code></pre>
+    <pre class="dk out"><code>Commit observed before abort: true (saved=1)
+Saved results: 2
+    Expected: 1
+<span class="r">    Received: 2
+  1 failed</span></code></pre>
+    <p>Exit 1 is the expected regression verdict on this pinned, unmodified app. The spec imports only <code>@playwright/test</code> and does not need Ricochet to run. Stop any fixture on port 4100 before running <code>npm test</code>.</p>
+
+    <h2 id="adapters">Writing an adapter</h2>
+    <p>Use a local URL and an observer that reads persisted state. This is the real store adapter, <code>adapters/store-checkout.json</code>:</p>
+    <pre class="dk"><code>{
+  "name": "store-checkout",
+  "baseURL": "http://localhost:4100",
+  "invariant": "One deliberate checkout creates exactly one saved order for this test customer.",
+  "reset":   [{ "method": "POST", "url": "/__test/reset" }],
+  "operation": { "method": "POST", "urlPattern": "/api/orders" },
+  "steps": [
+    { "id": "open",   "action": "goto",  "url": "/?customer={{runId}}" },
+    { "id": "submit", "action": "click", "selector": "[data-testid=place-order]", "triggersOperation": true },
+    { "id": "wait",   "action": "waitFor", "selector": "[data-testid=status]" }
+  ],
+  "retry": [
+    { "id": "retry", "action": "click", "selector": "[data-testid=place-order]" },
+    { "id": "wait2", "action": "waitFor", "selector": "[data-testid=status]" }
+  ],
+  "observer": {
+    "method": "GET",
+    "url": "/__test/orders?customer={{runId}}",
+    "count": "orders.length"
+  },
+  "expected": 1,
+  "intentAgain": [
+    { "id": "again", "action": "click", "selector": "[data-testid=buy-again]" },
+    { "id": "submit2", "action": "click", "selector": "[data-testid=place-order]", "triggersOperation": true },
+    { "id": "wait3", "action": "waitFor", "selector": "[data-testid=status]" }
+  ]
+}</code></pre>
+    <p>Reset entries can send JSON bodies and headers and capture values from a response for later steps. Observers can count a filtered array or read a numeric path. Captured values and auth headers are not recorded as report metadata.</p>
+
+    <h2 id="commands">Commands</h2>
+    <div class="dtable"><table><tbody>
+      <tr><td><code>ricochet scan --adapter &lt;file&gt;</code></td><td>Run all four scenarios and write <code>reports/scan-&lt;adapter&gt;.html</code>.</td></tr>
+      <tr><td><code>ricochet run --adapter &lt;file&gt; --scenario &lt;name&gt;</code></td><td>Run one scenario.</td></tr>
+      <tr><td><code>ricochet minimize &lt;runId&gt;</code></td><td>Remove steps that don't trigger the failure. Scoped to the store fixture.</td></tr>
+      <tr><td><code>ricochet export &lt;runId&gt; --out &lt;dir&gt;</code></td><td>Write a standalone <code>@playwright/test</code> spec from a run.</td></tr>
+    </tbody></table></div>
+
+    <h2 id="limitations">Limitations</h2>
+    <ul>
+      <li>Faults are simulated at the browser level.</li>
+      <li>The minimizer is minimal only over the steps it could verify, and is scoped to the bundled store.</li>
+      <li>Every adapter needs a read-only observer of saved state.</li>
+      <li>Ricochet checks only the operation the adapter declares.</li>
+      <li>Real-app runs are local only and use synthetic data.</li>
+      <li>Reloading is a person reloading the stuck form; a real user may or may not do that.</li>
+    </ul>
+    <p>Built with Node.js 22+, Playwright Test 1.58.2, Express 5.2.1, Zod 4.3.6, tsx 4.21.0, TypeScript 5.9.3 and cross-env 10.1.0. MIT licence. No AI runs at runtime.</p>
+  </article>
+</div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="foot-cards">
+      <div><span>The test your checkout is missing is open source</span><a href="https://github.com/ELLA0VICTOR/ricochet">View on GitHub <svg width="13" height="13"><use href="#i-arrow"/></svg></a></div>
+      <div><span>See every run, revision and repeat count</span><a href="https://github.com/ELLA0VICTOR/ricochet/blob/main/RESULTS.md">Read the results <svg width="13" height="13"><use href="#i-arrow"/></svg></a></div>
+    </div>
+    <div class="cols" style="margin-top:80px">
+      <div><p class="col-title">Product</p><a href="/#how">How it works</a><a href="/#scenarios">Scenarios</a><a href="/#export">Export</a><a href="/#proof">Results</a></div>
+      <div><p class="col-title">Docs</p><a href="/docs#install">Install</a><a href="/docs#quick-start">Quick start</a><a href="/docs#adapters">Adapters</a><a href="/docs#limitations">Limitations</a></div>
+      <div><p class="col-title">Targets</p><a href="/docs#quick-start">Store fixture</a><a href="/docs#conduit">Moleculer Conduit</a><a href="/docs#conduit">Express Conduit</a></div>
+      <div><p class="col-title">Project</p><a href="https://github.com/ELLA0VICTOR/ricochet">GitHub</a><a href="https://github.com/ELLA0VICTOR/ricochet/blob/main/RESULTS.md">RESULTS.md</a><a href="https://github.com/ELLA0VICTOR/ricochet/blob/main/LICENSE">MIT licence</a></div>
+      <div><p class="col-title">Built with</p><a href="https://playwright.dev">Playwright Test</a><a href="https://nodejs.org">Node.js 22+</a><a href="https://www.typescriptlang.org">TypeScript</a></div>
+    </div>
+    <div class="fbot"><span>MIT licence</span></div>
+  </div>
+</footer>
+</body>
+</html>
