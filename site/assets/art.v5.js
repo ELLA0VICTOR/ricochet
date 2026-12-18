@@ -1,45 +1,9 @@
-/* Original art for the Ricochet landing page: a painted dusk sky for the hero
-   and a halftone mountain scene with a skipping ball for the footer.
-   The sky layers are generated from the reference SVGs by site-reference/render-hero.cjs. */
+/* Original halftone mountain scene and skipping ball for the footer. */
 {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Small seeded random so the sky looks the same on every load.
   const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
-  /* ---------- hero: painted dusk sky ---------- */
-  const heroArt = document.getElementById('heroArt');
-  const hero = heroArt && heroArt.parentElement;
-
-  const widths = [390, 768, 1440, 1920, 2560];
-  let heroWidth = 0, heroVisible = true;
-  function drawHero() {
-    const width = widths.reduce((best, next) => Math.abs(next - innerWidth) < Math.abs(best - innerWidth) ? next : best);
-    if (width === heroWidth) return;
-    heroWidth = width;
-    const layers = ['stars', 'cloud', 'ink', 'land'].map((name, i) => {
-      const c = document.createElement('canvas');
-      const moving = i === 1 || i === 2;
-      c.style.cssText = 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none';
-      if (moving) {
-        c.style.left = '-80px';
-        c.style.width = 'calc(100% + 160px)';
-      }
-      const img = new Image();
-      img.onload = () => {
-        c.width = img.naturalWidth; c.height = img.naturalHeight;
-        c.getContext('2d').drawImage(img, 0, 0);
-        if (moving && !reduce && c.isConnected) {
-          const animation = c.animate([{ transform: 'translateX(0)' }, { transform: i === 1 ? 'translateX(36px)' : 'translateX(-28px)' }],
-            { duration: i === 1 ? 38000 : 47000, direction: 'alternate', iterations: Infinity, easing: 'ease-in-out' });
-          if (!heroVisible) animation.pause();
-        }
-      };
-      img.src = `/assets/sky-${width}-${name}.v2.webp`;
-      return c;
-    });
-    heroArt.replaceChildren(...layers);
-  }
 
   /* ---------- footer: halftone scene ---------- */
   const ht = document.getElementById('halftone');
@@ -199,16 +163,6 @@
       cancelAnimationFrame(raf);
       refreshScene();
     }).observe(ht);
-  }
-  if (hero) {
-    new IntersectionObserver(([entry]) => {
-      heroVisible = entry.isIntersecting;
-      for (const animation of heroArt.getAnimations({ subtree: true })) {
-        if (heroVisible) animation.play(); else animation.pause();
-      }
-    }).observe(heroArt);
-    addEventListener('resize', drawHero, { passive: true });
-    drawHero();
   }
   addEventListener('resize', refreshScene);
 }
