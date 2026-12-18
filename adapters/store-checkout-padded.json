@@ -1,0 +1,26 @@
+{
+  "name": "store-checkout-padded",
+  "baseURL": "http://localhost:4100",
+  "invariant": "One deliberate checkout creates exactly one saved order for this test customer.",
+  "reset": [{ "method": "POST", "url": "/__test/reset" }],
+  "operation": { "method": "POST", "urlPattern": "/api/orders" },
+  "steps": [
+    { "id": "preview", "action": "goto", "url": "/?customer={{runId}}&previewQuantity=1" },
+    { "id": "qty-up", "action": "fill", "selector": "[data-testid=quantity-preview]", "value": "2" },
+    { "id": "qty-back", "action": "fill", "selector": "[data-testid=quantity-preview]", "value": "1" },
+    { "id": "open", "action": "goto", "url": "/?customer={{runId}}" },
+    { "id": "submit", "action": "click", "selector": "[data-testid=place-order]", "triggersOperation": true },
+    { "id": "wait", "action": "waitFor", "selector": "[data-testid=status]" }
+  ],
+  "retry": [
+    { "id": "retry", "action": "click", "selector": "[data-testid=place-order]", "triggersOperation": true },
+    { "id": "wait2", "action": "waitFor", "selector": "[data-testid=status]" }
+  ],
+  "observer": { "method": "GET", "url": "/__test/orders?customer={{runId}}", "count": "orders.length" },
+  "expected": 1,
+  "intentAgain": [
+    { "id": "again", "action": "click", "selector": "[data-testid=buy-again]" },
+    { "id": "submit2", "action": "click", "selector": "[data-testid=place-order]", "triggersOperation": true },
+    { "id": "wait3", "action": "waitFor", "selector": "[data-testid=status]" }
+  ]
+}

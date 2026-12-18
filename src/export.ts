@@ -1,40 +1,12 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join, relative, resolve } from 'node:path';
-import { z } from 'zod';
-import { loadAdapter, type Adapter, type Step } from './adapter-schema';
+import type { Adapter, Step } from './adapter-schema';
+import { loadRunAdapter, readExecution } from './execution';
+import { assertBundledStore } from './fixture-scope';
+import { applyRemovals } from './minimize';
 import { writeRunReport } from './report';
 import type { Execution } from './runner';
-import { operationRegex, scenarios, type Scenario } from './scenarios';
-
-const runIdSchema = z.string().regex(/^rc-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
-const executionSchema = z.object({
-  version: z.literal(1),
-  runId: runIdSchema,
-  date: z.iso.datetime(),
-  adapter: z.object({ name: z.string(), path: z.string(), sha256: z.hash('sha256') }),
-  scenario: z.enum(scenarios),
-  invariant: z.string(),
-  expected: z.number().int().nonnegative(),
-  observed: z.number().int().nonnegative().nullable(),
-  verdict: z.enum(['PASS', 'FAIL', 'FLAKY', 'UNVERIFIED']),
-  note: z.string().optional(),
-  holdMs: z.number().int().min(1).max(30_000),
-  maxRetries: z.number().int().min(1).max(5),
-  exportPath: z.string(),
-  timeline: z.array(z.object({
-    kind: z.enum(['reset', 'observer-before', 'request', 'request-fetched', 'commit-observed',
-      'commit-not-observed', 'reply-dropped', 'reply-held', 'reply-delivered', 'step',
-      'step-blocked', 'step-failed', 'observer-final', 'note']),
-    atMs: z.number().int().nonnegative(),
-    step: z.string().optional(),
-    requestId: z.string().optional(),
-    count: z.number().int().nonnegative().optional(),
-    holdMs: z.number().int().optional(),
-    status: z.number().int().optional(),
-    screenshot: z.string().regex(/^screens\/[\w-]+\.png$/).optional(),
-    note: z.string().optional(),
-  })),
-});
+import { operationRegex, type Scenario } from './scenarios';
 
 const quote = (value: string) => JSON.stringify(value);
 type ExportRun = Pick<Execution, 'runId' | 'date' | 'scenario' | 'holdMs' | 'maxRetries'>;
@@ -233,27 +205,17 @@ export function renderSpec(adapter: Adapter, run: ExportRun, outputPath?: string
 }
 
 export async function exportRun(runId: string, out: string, reportsDir = 'reports'): Promise<string> {
-  if (!runIdSchema.safeParse(runId).success) throw new Error('Use a Ricochet run ID (rc-<uuid>)');
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(await readFile(join(reportsDir, runId, 'execution.json'), 'utf8'));
-  } catch {
-    throw new Error(`No readable execution.json for run "${runId}"`);
-  }
-  const result = executionSchema.safeParse(parsed);
-  if (!result.success || result.data.runId !== runId) throw new Error(`Invalid execution data for run "${runId}"`);
-  const run = result.data;
+  const run = await readExecution(runId, reportsDir);
   if (run.verdict === 'UNVERIFIED' || run.observed === null) {
     throw new Error('Cannot export an unverified run; first obtain a verified observer result');
   }
-  const source = await loadAdapter(run.adapter.path);
-  if (source.adapter.name !== run.adapter.name || source.sha256 !== run.adapter.sha256) {
-    throw new Error('The adapter changed since this run; rerun the scenario before exporting');
-  }
+  const source = await loadRunAdapter(run);
+  if (run.minimization) assertBundledStore(source);
+  const adapter = run.minimization ? applyRemovals(source.adapter, run.scenario, run.minimization.removed) : source.adapter;
   await mkdir(out, { recursive: true });
-  const file = join(out, `${source.adapter.name}-${run.scenario}.spec.ts`);
+  const file = join(out, `${adapter.name}-${run.scenario}.spec.ts`);
   const exportPath = relative(process.cwd(), resolve(file)).replaceAll('\\', '/');
-  await writeFile(file, renderSpec(source.adapter, run, exportPath));
+  await writeFile(file, renderSpec(adapter, run, exportPath));
   await writeRunReport({ ...run, exportPath }, reportsDir);
   return file;
 }

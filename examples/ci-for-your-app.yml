@@ -1,0 +1,28 @@
+name: Exported Ricochet regression
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run your exported spec against your local test app
+        # Replace start:test, the readiness URL, and the spec path for your own app.
+        run: |
+          npm run start:test &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          timeout 30 bash -c 'until curl -fsS http://localhost:4100/ >/dev/null; do sleep 1; done'
+          npx cross-env BASE_URL=http://localhost:4100 playwright test exported/your-regression.spec.ts

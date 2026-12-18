@@ -10,7 +10,10 @@
   },
   "scripts": {
     "ricochet": "tsx src/cli.ts",
-    "test": "tsx --test tests/adapter-schema.test.ts tests/export.test.ts && playwright test tests/e2e-matrix.spec.ts",
+    "test": "tsx --test tests/adapter-schema.test.ts tests/export.test.ts tests/minimize.test.ts && playwright test tests/e2e-matrix.spec.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "repeat": "tsx scripts/repeatability.ts",
+    "ci:store": "tsx scripts/ci-store.ts",
     "store:buggy": "cross-env STORE_MODE=buggy tsx fixtures/store/server.ts",
     "store:fixed": "cross-env STORE_MODE=fixed tsx fixtures/store/server.ts",
     "store:naive": "cross-env STORE_MODE=naive tsx fixtures/store/server.ts"

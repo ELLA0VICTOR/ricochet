@@ -1,6 +1,9 @@
 const params = new URLSearchParams(location.search);
 const customer = params.get('customer') || crypto.randomUUID();
 const { mode, testHooks } = document.body.dataset;
+if (testHooks === '1' && params.get('previewQuantity') === '1') {
+  document.querySelector('#quantity-preview').hidden = false;
+}
 const placeOrder = document.querySelector('[data-testid="place-order"]');
 const buyAgain = document.querySelector('[data-testid="buy-again"]');
 const status = document.querySelector('[data-testid="status"]');

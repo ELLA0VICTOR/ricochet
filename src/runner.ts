@@ -11,6 +11,13 @@ import {
 import { Timeline, type TimelineEvent } from './timeline';
 
 export type Verdict = 'PASS' | 'FAIL' | 'FLAKY' | 'UNVERIFIED';
+export type Minimization = {
+  sourceRunId: string;
+  removed: string[];
+  retained: string[];
+  replays: number;
+  completed: boolean;
+};
 export type Execution = {
   version: 1;
   runId: string;
@@ -25,6 +32,7 @@ export type Execution = {
   holdMs: number;
   maxRetries: number;
   exportPath: string;
+  minimization?: Minimization;
   timeline: TimelineEvent[];
 };
 

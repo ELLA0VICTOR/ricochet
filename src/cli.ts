@@ -1,6 +1,7 @@
 import { parseArgs } from 'node:util';
 import { loadAdapter } from './adapter-schema';
 import { exportRun } from './export';
+import { minimizeRun } from './minimize';
 import { writeRunReport, writeScanReport } from './report';
 import { chromium, runScenario, summarizeRuns, type Execution } from './runner';
 import { defaultHoldMs, defaultMaxRetries, scenarios, type Scenario } from './scenarios';
@@ -9,6 +10,7 @@ const help = `Ricochet — verify saved results after uncertain browser replies
 
   ricochet run --adapter <file> --scenario <name>
   ricochet scan --adapter <file>
+  ricochet minimize <runId>  (bundled store fixture)
   ricochet export <runId> --out exported/
 
 Scenarios: ${scenarios.join(', ')}
@@ -35,6 +37,15 @@ async function main(args: string[]) {
     });
     if (positionals.length !== 1 || !values.out) throw new Error('Use ricochet export <runId> --out <directory>');
     console.log(await exportRun(positionals[0], values.out));
+    return;
+  }
+  if (command === 'minimize') {
+    if (rest.length !== 1) throw new Error('Use ricochet minimize <runId>');
+    const run = await minimizeRun(rest[0]);
+    const info = run.minimization!;
+    console.log(info.completed ? 'Minimal over the recorded steps' : 'Replay cap reached; not all remaining steps checked');
+    console.log(`Removed: ${info.removed.join(', ') || 'none'}; replays: ${info.replays}/30`);
+    console.log(`Run: ${run.runId}`);
     return;
   }
   if (command !== 'run' && command !== 'scan') throw new Error(`Unknown command "${command}". Run ricochet --help.`);

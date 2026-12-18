@@ -5,7 +5,7 @@
 Ricochet detects the duplicate checkout in its own fixture. On unmodified
 Moleculer Conduit, the normal local browser check passed: a single comment
 appeared and was still present once after reload. Third-party fault-injection
-runs were not performed, so there is no real-app duplicate finding or
+runs were not performed, so there is no real-app duplicate finding or any
 evidence that those fault scenarios passed.
 
 ## Store: December 18, 2026
@@ -169,3 +169,54 @@ blocked nonlocal requests and the server was stopped after the test.
 
 No third-party reproduction adapters or exports were written, and no second
 third-party app was tested. No upstream issues, PRs or comments were opened.
+
+<!-- ricochet-repeat:begin -->
+## CP5: repeatability
+
+Measured from 2026-12-18T07:57:00.423Z (UTC) using `npm run repeat` with the bundled fixture.
+Every attempt reset the store and used a fresh run ID. No third-party fault attempts were run.
+
+| Store mode | Scenario | PASS | FAIL | UNVERIFIED | Aggregate | Observed order counts |
+| --- | --- | --- | --- | --- | --- | --- |
+| `buggy` | `baseline` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `buggy` | `lost-ack` | 0/10 | 10/10 | 0/10 | FAIL | 2 |
+| `buggy` | `slow-ack` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `buggy` | `intent-twice` | 10/10 | 0/10 | 0/10 | PASS | 2 |
+| `fixed` | `baseline` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `fixed` | `lost-ack` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `fixed` | `slow-ack` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `fixed` | `intent-twice` | 10/10 | 0/10 | 0/10 | PASS | 2 |
+| `naive` | `baseline` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `naive` | `lost-ack` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `naive` | `slow-ack` | 10/10 | 0/10 | 0/10 | PASS | 1 |
+| `naive` | `intent-twice` | 0/10 | 10/10 | 0/10 | FAIL | 1 |
+
+<!-- ricochet-repeat:end -->
+
+## CP5: minimizer and tool time
+
+Starting from a padded buggy lost-ack run, `ricochet minimize` replayed each
+candidate removal three times and reported **"Minimal over the recorded
+steps"** after removing the two wait steps. In a stricter run against the
+padded adapter it also removed the quantity preview steps before reaching the
+30-replay cap; both exports stayed red on `buggy` and green on `fixed` in the
+local CI check. Padding steps live in
+[`adapters/store-checkout-padded.json`](adapters/store-checkout-padded.json).
+
+**Time to a failing regression test: tool** — a fresh-command measurement of
+`ricochet scan` + `ricochet minimize` + `ricochet export` on the store took
+**109.5 seconds** (fixture startup excluded; scan, minimization replays, and
+report/export included). Raw evidence is in
+`reports/cp5-tool-time.json`. Manual row: pending: Victor's self-benchmark.
+No real-app FAIL existed to time.
+
+## CP5: local CI equivalent
+
+`npm run build`, then `npm run ci:store -- buggy` (54.9 s) and
+`npm run ci:store -- fixed` (51.8 s) both passed. Each run scans
+`adapters/store-checkout.json`, asserts the exact scenario verdicts, runs all
+three exported specs — including the minimized padded lost-ack spec — and
+requires the buggy failures to be `Expected: 1 / Received: 2` count
+assertions, not timeouts or setup errors. The GitHub workflow mirrors this in
+`.github/workflows/ricochet.yml`, and a copy-paste template for other teams is
+in `examples/ci-for-your-app.yml`.

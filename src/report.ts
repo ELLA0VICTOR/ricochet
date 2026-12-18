@@ -78,6 +78,9 @@ ${run.scenario === 'intent-twice' ? '<p>Negative control: both deliberate intent
 <div class="totals"><span>Expected <strong>${run.expected}</strong></span>
 <span>Observed <strong>${run.observed ?? '—'}</strong></span></div>
 ${run.note ? `<p>${escape(run.note)}</p>` : ''}
+${run.minimization ? `<p class="meta"><strong>${run.minimization.completed ? 'Minimal over the recorded steps' : 'Replay cap reached; not all remaining steps checked'}</strong>
+· ${run.minimization.replays} replays · Removed: ${escape(run.minimization.removed.join(', ') || 'none')}
+· Retained: ${escape(run.minimization.retained.join(', '))}</p>` : ''}
 <p class="meta">Export path: <a href="${source}"><code>${escape(run.exportPath)}</code></a> · <a href="execution.json">Execution JSON</a></p></section>
 <section class="card"><h2>Vertical timeline</h2><ol class="timeline">${run.timeline.map(event).join('\n')}</ol></section>`;
   await Promise.all([

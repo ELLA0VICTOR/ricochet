@@ -9,5 +9,5 @@
     "esModuleInterop": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "fixtures/**/*.ts", "exported/**/*.ts", "tests/**/*.ts", "playwright.config.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "fixtures/**/*.ts", "exported/**/*.ts", "tests/**/*.ts", "playwright.config.ts"]
 }

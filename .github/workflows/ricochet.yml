@@ -1,0 +1,29 @@
+name: Ricochet fixture regression
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    name: Store ${{ matrix.mode }} (expected verdicts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        mode: [buggy, fixed]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # The buggy lost-ack check must fail at the saved-count assertion, not just exit nonzero.
+      - name: Scan fixture and assert exported Playwright verdicts
+        run: npm run ci:store -- ${{ matrix.mode }}
