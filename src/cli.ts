@@ -1,5 +1,6 @@
 import { parseArgs } from 'node:util';
 import { loadAdapter } from './adapter-schema';
+import { exportRun } from './export';
 import { writeRunReport, writeScanReport } from './report';
 import { chromium, runScenario, summarizeRuns, type Execution } from './runner';
 import { defaultHoldMs, defaultMaxRetries, scenarios, type Scenario } from './scenarios';
@@ -28,7 +29,14 @@ async function main(args: string[]) {
     console.log(help);
     return;
   }
-  if (command === 'export') throw new Error('Export is added in CP3');
+  if (command === 'export') {
+    const { values, positionals } = parseArgs({
+      args: rest, options: { out: { type: 'string', default: 'exported' } }, allowPositionals: true,
+    });
+    if (positionals.length !== 1 || !values.out) throw new Error('Use ricochet export <runId> --out <directory>');
+    console.log(await exportRun(positionals[0], values.out));
+    return;
+  }
   if (command !== 'run' && command !== 'scan') throw new Error(`Unknown command "${command}". Run ricochet --help.`);
   const { values } = parseArgs({
     args: rest,

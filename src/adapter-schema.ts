@@ -104,6 +104,6 @@ export async function loadAdapter(file: string): Promise<AdapterSource> {
   return {
     adapter: result.data,
     path: relative(process.cwd(), absolute),
-    sha256: createHash('sha256').update(raw).digest('hex'),
+    sha256: createHash('sha256').update(raw.replaceAll('\r\n', '\n')).digest('hex'),
   };
 }
