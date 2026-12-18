@@ -169,6 +169,9 @@ blocked nonlocal requests and the server was stopped after the test.
 
 No third-party reproduction adapters or exports were written, and no second
 third-party app was tested. No upstream issues, PRs or comments were opened.
+The baseline does not establish what the UI permits after a lost reply.
+Ricochet's retry can be a manual UI action; automatic retry is not a
+prerequisite. No manual retry path after a fault was measured for Conduit.
 
 <!-- ricochet-repeat:begin -->
 ## CP5: repeatability
