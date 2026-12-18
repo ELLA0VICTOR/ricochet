@@ -23,8 +23,20 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/fonts/source-serif-4-latin-opsz.v1.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/inter-latin-400-normal.v1.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="/assets/sky-390-poster.v1.webp" media="(width <= 579px)" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/sky-768-poster.v1.webp" media="(579px < width <= 1104px)" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/sky-1440-poster.v1.webp" media="(1104px < width <= 1680px)" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/sky-1920-poster.v1.webp" media="(1680px < width <= 2240px)" fetchpriority="high">
+<link rel="preload" as="image" href="/assets/sky-2560-poster.v1.webp" media="(width > 2240px)" fetchpriority="high">
 <link rel="stylesheet" href="/assets/site.v4.css">
-<script src="/assets/art.v4.js" defer></script>
+<style>
+.hero-sky-poster,.hero-sky-motion,.hero-sky-poster img,.hero-sky-motion img{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hero-sky-poster{background:#1b2033 url("data:image/webp;base64,UklGRmYBAABXRUJQVlA4IFoBAADwDgCdASpSAFUAPqlInksmJCMhqdRseMAVCWcAzj2lqBloL/X+l8+4pVMjT0tJGStQBUiInyWZsOjzYdI+h3eTYJeXtPeqle/1s8ZqIma9A2794fsIMwnRNkUBzl3PCi1NeDeb7Bbs+iUyn59/SEe8ZOII2ejqUX4HjXqmEowzsAD+9WWN+MOqltJOx7gzEobCUrmjpBV/Gsq5a3yd5hGU1x3jvOPFMRjiKRTTIjz9FxZxvsCgEzwIf4QTT4nGkYE4PnREeLno7NTUusKzkTJ2YAWtF2GVhRA54ZF2HunqZcxByA3ZO5jw8yBjA0n3ANbCO15znJAHvUrtg/UxQh9TcLadwfTItwBWqh9UK+stY7EBZtNmalKpH6VARH7RCndW6QAorHylC1gyThJ/vLTawTQvu/iBIwzLhD/MrkDdyaoPM/EE4CHZVX/yXB0fEmV6HnovkUgAAAAA") center / 100% 100% no-repeat}
+.hero-sky-motion img.drift{left:-80px;width:calc(100% + 160px)}
+.hero-art.sky-with-motion .hero-sky-poster{visibility:hidden}
+@media (width <= 579px){.hero-sky-poster{background-image:url("data:image/webp;base64,UklGRrIAAABXRUJQVlA4IKYAAABwBwCdASoRAFUAPqlIoEymI6MiJXgLMMAVCWcAwvgFvpi9NwkjAMpj3KV9TVl65xSBLl9vO4S5pY2EN9CUk2niR3/TzAD+9ogdipUmbQvZf0dLzse3+IqLK0WFpIh3IfT9CmuOLYZcB83e7dEXkeHpLQd510Xd/j/sppIZbZe8AeVSeYfoigLlbsXQCKMEpsTPS4qP5w+U5tUMBXyxx+wt8iuLUmAA")}}
+</style>
+<script src="/assets/art.v6.js" defer></script>
 <script src="/assets/site.v2.js" defer></script>
 </head>
 <body>
@@ -77,7 +89,16 @@
 
 <main id="top">
 <section class="hero" aria-labelledby="hero-h">
-  <div class="hero-art" id="heroArt" aria-hidden="true"></div>
+  <div class="hero-art" id="heroArt" aria-hidden="true">
+    <picture class="hero-sky-poster">
+      <source media="(width <= 579px)" srcset="/assets/sky-390-poster.v1.webp">
+      <source media="(width <= 1104px)" srcset="/assets/sky-768-poster.v1.webp">
+      <source media="(width <= 1680px)" srcset="/assets/sky-1440-poster.v1.webp">
+      <source media="(width <= 2240px)" srcset="/assets/sky-1920-poster.v1.webp">
+      <img src="/assets/sky-2560-poster.v1.webp" alt="" loading="eager" fetchpriority="high" decoding="async">
+    </picture>
+    <div class="hero-sky-motion"></div>
+  </div>
   <div class="hero-copy">
     <h1 id="hero-h">Ricochet writes the test your checkout is missing</h1>
     <p class="lede">It commits the order, drops the reply, retries through the real UI and counts what was saved. When a retry saves twice, you get a Playwright spec that fails on it.</p>
