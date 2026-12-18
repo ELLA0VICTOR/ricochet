@@ -1,4 +1,4 @@
-# Ricochet CP1 results
+# Ricochet results
 
 ## What we found
 
@@ -62,12 +62,16 @@ The browser allowed only the local origin. It blocked the upstream page's
 external CSS/font requests; the public hosted demo API was never used. This
 was a happy-path smoke check, not a Conduit lost-ack run.
 
-The RealWorld README's Nitro + Prisma + Zod backend was screened, not run:
+The RealWorld README's Nitro + Prisma + Zod backend was screened and excluded:
 its upstream package scripts use Bun for database setup and startup, and
 its dependencies include the Prisma libSQL adapter. The Moleculer checkout
 provided a single Node process with a bundled frontend and in-memory storage.
 
-Clone from the Ricochet root and install from the target's `conduit` folder:
+The CP6 quick-start launcher, from the Ricochet root, is
+`npm run conduit:moleculer`. It fetches the exact revision above, installs
+the dependencies in the sibling `ricochet-targets` folder, and starts
+on `127.0.0.1:4300`. The original CP1 install from the target's `conduit`
+folder was:
 
 ```sh
 git clone --depth 1 https://github.com/moleculerjs/moleculer-examples.git ../ricochet-targets/moleculer-examples
@@ -236,7 +240,10 @@ The upstream checkout was not edited. It declares Node 14 in `engines`, but
 ran locally on Node v24.22.3; npm installed 1239 packages and the SQLite N-API
 binding loaded without rebuilding.
 
-Setup and start (from the Ricochet root, in a separate terminal):
+The CP6 quick-start launcher, from the Ricochet root, is
+`npm run conduit:express`. It fetches that exact revision, installs the
+dependencies in the sibling `ricochet-targets` folder, and binds to
+`127.0.0.1:4301`. The original CP4 manual setup was:
 
 ```sh
 git clone --depth 1 https://github.com/cirosantilli/node-express-sequelize-nextjs-realworld-example-app.git ../ricochet-targets/express-sequelize-nextjs-realworld
@@ -297,21 +304,20 @@ Every attempt reset the store and used a fresh run ID. This store repeatability 
 
 ## CP5: minimizer and tool time
 
-Starting from a padded buggy lost-ack run, `ricochet minimize` replayed each
-candidate removal three times and reported **"Minimal over the recorded
-steps"** after removing the two wait steps. In a stricter run against the
-padded adapter it also removed the quantity preview steps before reaching the
-30-replay cap; both exports stayed red on `buggy` and green on `fixed` in the
-local CI check. Padding steps live in
+The padded buggy lost-ack run removed all three quantity-preview padding
+steps and both waits in 30 replays. The separate unpadded store timing run
+removed both waits in 15 replays. Replays start from reset, and a removal
+must reproduce the same failure in all three checks. Both exports stayed red
+on `buggy` and green on `fixed` in the local CI check. Padding steps live in
 [`adapters/store-checkout-padded.json`](adapters/store-checkout-padded.json).
 
 **Time to a failing regression test: tool** — a fresh-command measurement of
 `ricochet scan` + `ricochet minimize` + `ricochet export` on the store took
 **109.5 seconds** (fixture startup excluded; scan, minimization replays, and
 report/export included). Raw evidence is in
-`reports/cp5-tool-time.json`. Manual row: pending: Victor's self-benchmark.
-Real-app tool timing was not measured in this pass; the store timing above
-is the recorded benchmark.
+`reports/cp5-tool-time.json` in the original workspace. **Manual baseline not
+measured.** The minimizer supports the bundled store only; the separate CP6
+Conduit scan-and-export timing below is not the same benchmark.
 
 ## CP5: local CI equivalent
 
