@@ -1,5 +1,13 @@
 # Ricochet CP1 results
 
+## What we found
+
+Ricochet detects the duplicate checkout in its own fixture. On unmodified
+Moleculer Conduit, the normal local browser check passed: a single comment
+appeared and was still present once after reload. Third-party fault-injection
+runs were not performed, so there is no real-app duplicate finding or
+evidence that those fault scenarios passed.
+
 ## Store: December 18, 2026
 
 Run group `sc-20261218-cp1`, measured on Windows with Node v24.22.3 and
@@ -142,3 +150,22 @@ The generated lost-ack spec logged one order before the abort in every mode.
 The failure on buggy came from the final `expected 1, received 2` assertion,
 not a timeout or Ricochet import. The intentionally wrong naive fix failed
 the generated negative control because it saved only one of two intended orders.
+
+## CP4: real-app baseline
+
+The local Conduit checkout at `7f36e3518cd9e2f9afb5d708c82758fd2f30de67`
+was restarted using the exact command in the Conduit section above. With its
+frontend and API on `127.0.0.1:4300`, `npx playwright test tests/conduit-baseline.spec.ts`
+passed. The test signed up a fresh user, published a fresh article, posted one
+comment and confirmed that it appeared once after reload. This was a normal
+browser check, not API reset machinery or a fault-injection run. The browser
+blocked nonlocal requests and the server was stopped after the test.
+
+| App / journey | Baseline | Lost ack | Slow ack | Intent twice |
+| --- | --- | --- | --- | --- |
+| Moleculer Conduit — post comment | PASS (1 visible after reload) | Not run | Not run | Not run |
+| Moleculer Conduit — favourite article | Not run | Not run | Not run | Not run |
+| Moleculer Conduit — create article | PASS (article visible; setup for comment smoke) | Not run | Not run | Not run |
+
+No third-party reproduction adapters or exports were written, and no second
+third-party app was tested. No upstream issues, PRs or comments were opened.
