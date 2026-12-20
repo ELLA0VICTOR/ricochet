@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "runId": "rc-48da1ff4-a29e-47b5-b3d1-04e226a27c10",
+  "date": "2026-12-20T22:06:57.842Z",
+  "adapter": {
+    "name": "store-checkout",
+    "path": "adapters\\store-checkout.json",
+    "sha256": "4065530210a619c7c5d3b9535f5b661aa527765d3c4499c9a8aabe3387e3b0ff"
+  },
+  "scenario": "slow-ack",
+  "invariant": "One deliberate checkout creates exactly one saved order for this test customer.",
+  "expected": 1,
+  "observed": 1,
+  "holdMs": 4000,
+  "maxRetries": 2,
+  "verdict": "PASS",
+  "exportPath": "exported/store-checkout-slow-ack.spec.ts",
+  "timeline": [
+    {
+      "atMs": 5,
+      "kind": "reset",
+      "status": 204,
+      "note": "Reset 1"
+    },
+    {
+      "atMs": 569,
+      "kind": "step",
+      "step": "Steps: open (goto)",
+      "screenshot": "screens/01-open.png"
+    },
+    {
+      "atMs": 616,
+      "kind": "request",
+      "requestId": "rc-48da1ff4-a29e-47b5-b3d1-04e226a27c10-1"
+    },
+    {
+      "atMs": 621,
+      "kind": "request-fetched",
+      "requestId": "rc-48da1ff4-a29e-47b5-b3d1-04e226a27c10-1",
+      "status": 201
+    },
+    {
+      "atMs": 621,
+      "kind": "reply-held",
+      "requestId": "rc-48da1ff4-a29e-47b5-b3d1-04e226a27c10-1",
+      "holdMs": 4000
+    },
+    {
+      "atMs": 702,
+      "kind": "step",
+      "step": "Steps: submit (click)",
+      "screenshot": "screens/02-submit.png"
+    },
+    {
+      "atMs": 783,
+      "kind": "step-blocked",
+      "step": "Slow retry: retry (click)",
+      "screenshot": "screens/03-retry.png",
+      "note": "Retry could not click before delivery (control disabled, hidden, or hold ended)"
+    },
+    {
+      "atMs": 4627,
+      "kind": "reply-delivered",
+      "requestId": "rc-48da1ff4-a29e-47b5-b3d1-04e226a27c10-1",
+      "status": 201
+    },
+    {
+      "atMs": 4801,
+      "kind": "step",
+      "step": "Slow retry: wait2 (waitFor)",
+      "screenshot": "screens/04-wait2.png"
+    },
+    {
+      "atMs": 4884,
+      "kind": "step",
+      "step": "Steps: wait (waitFor)",
+      "screenshot": "screens/05-wait.png"
+    },
+    {
+      "atMs": 4889,
+      "kind": "observer-final",
+      "count": 1
+    }
+  ]
+}

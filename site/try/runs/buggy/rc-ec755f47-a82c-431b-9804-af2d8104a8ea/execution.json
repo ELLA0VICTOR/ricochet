@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "runId": "rc-ec755f47-a82c-431b-9804-af2d8104a8ea",
+  "date": "2026-12-20T22:06:55.552Z",
+  "adapter": {
+    "name": "store-checkout",
+    "path": "adapters\\store-checkout.json",
+    "sha256": "4065530210a619c7c5d3b9535f5b661aa527765d3c4499c9a8aabe3387e3b0ff"
+  },
+  "scenario": "baseline",
+  "invariant": "One deliberate checkout creates exactly one saved order for this test customer.",
+  "expected": 1,
+  "observed": 1,
+  "holdMs": 4000,
+  "maxRetries": 2,
+  "verdict": "PASS",
+  "exportPath": "exported/store-checkout-baseline.spec.ts",
+  "timeline": [
+    {
+      "atMs": 347,
+      "kind": "reset",
+      "status": 204,
+      "note": "Reset 1"
+    },
+    {
+      "atMs": 1012,
+      "kind": "step",
+      "step": "Steps: open (goto)",
+      "screenshot": "screens/01-open.png"
+    },
+    {
+      "atMs": 1057,
+      "kind": "request",
+      "requestId": "rc-ec755f47-a82c-431b-9804-af2d8104a8ea-1"
+    },
+    {
+      "atMs": 1142,
+      "kind": "step",
+      "step": "Steps: submit (click)",
+      "screenshot": "screens/02-submit.png"
+    },
+    {
+      "atMs": 1240,
+      "kind": "step",
+      "step": "Steps: wait (waitFor)",
+      "screenshot": "screens/03-wait.png"
+    },
+    {
+      "atMs": 1249,
+      "kind": "observer-final",
+      "count": 1
+    }
+  ]
+}

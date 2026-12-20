@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>store-checkout · lost-ack</title><style>
+:root { color-scheme: light; font: 16px/1.55 system-ui, sans-serif; background:#edf1f7; color:#162438 }
+* { box-sizing:border-box } body { margin:0; padding:34px 24px } main { max-width:1160px; margin:auto }
+a { color:#294a9d; text-underline-offset:3px } h1,h2,h3,p { margin:0 } h1 { font-size:clamp(2rem,4vw,3.2rem); line-height:1.12 }
+h2 { font-size:1.4rem; margin-bottom:14px } header { margin-bottom:24px } .eyebrow { color:#435884; font-weight:800; letter-spacing:.13em; font-size:.83rem; text-transform:uppercase }
+.meta { color:#526179; margin-top:6px } .card { background:white; border:1px solid #d4ddea; border-radius:16px; padding:22px 26px; margin-bottom:20px }
+.badge { display:inline-block; font-weight:800; padding:3px 10px; border-radius:8px; letter-spacing:.03em }
+.pass { background:#d9f3e2; color:#12542e } .fail { background:#ffe1e3; color:#842334 }
+.flaky { background:#fff0c6; color:#694600 } .unverified { background:#e6ebf3; color:#3b4a64 }
+.banner { margin-bottom:14px; font-size:1.4rem } .invariant { font-size:1.24rem; margin-bottom:12px }
+.totals { display:flex; gap:26px; flex-wrap:wrap; margin:14px 0 } .totals strong { font-size:1.55rem; margin-left:5px }
+code { overflow-wrap:anywhere } .timeline { list-style:none; margin:0 0 0 9px; padding:0 0 0 22px; border-left:2px solid #a5b7dd }
+.timeline li { position:relative; padding:0 0 22px } .timeline li::before { content:""; position:absolute; left:-29px; top:.55em; height:12px; width:12px; border-radius:50%; background:#395da7 }
+.timeline img { display:block; width:min(420px,100%); border:1px solid #d4ddea; border-radius:8px; margin-top:8px }
+.clock { font-variant-numeric:tabular-nums; font-weight:700; color:#435884; margin-right:8px }
+table { width:100%; border-collapse:collapse } th,td { padding:13px 12px; border-bottom:1px solid #d4ddea; text-align:left; vertical-align:top }
+th { color:#435884 } tbody tr:last-child td { border:0 } .small { font-size:.88rem } .scroll { overflow:auto }
+</style></head><body><main><header><p class="eyebrow">Ricochet / Execution</p><h1>store-checkout · lost-ack</h1>
+<p class="meta"><code>rc-bdc44b28-5396-4c04-977d-14ef2d781fb3</code> · 2026-12-20T22:07:30.972Z</p></header>
+<section class="card"><div class="banner"><span class="badge pass">PASS</span></div>
+<p class="invariant">One deliberate checkout creates exactly one saved order for this test customer.</p>
+
+<div class="totals"><span>Expected <strong>1</strong></span>
+<span>Observed <strong>1</strong></span></div>
+
+
+
+<p class="meta">Export path: <a href="/try/runs/exported/store-checkout-lost-ack.spec.ts"><code>exported/store-checkout-lost-ack.spec.ts</code></a> · <a href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/execution.json">Execution JSON</a></p></section>
+<section class="card"><h2>Vertical timeline</h2><ol class="timeline"><li><span class="clock">+4 ms</span><strong>Reset</strong>
+<p class="meta">HTTP 204 · Reset 1</p>
+</li>
+<li><span class="clock">+10 ms</span><strong>Initial observer</strong>
+<p class="meta">Saved count: 0</p>
+</li>
+<li><span class="clock">+588 ms</span><strong>UI step</strong>
+<p class="meta">Steps: open (goto)</p>
+<a href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/01-open.png"><img loading="lazy" src="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/01-open.png" alt="Screenshot after Steps: open (goto)"></a></li>
+<li><span class="clock">+633 ms</span><strong>Request</strong>
+<p class="meta">Request <code>rc-bdc44b28-5396-4c04-977d-14ef2d781fb3-1</code></p>
+</li>
+<li><span class="clock">+640 ms</span><strong>Response fetched</strong>
+<p class="meta">Request <code>rc-bdc44b28-5396-4c04-977d-14ef2d781fb3-1</code> · HTTP 201</p>
+</li>
+<li><span class="clock">+646 ms</span><strong>Commit observed</strong>
+<p class="meta">Request <code>rc-bdc44b28-5396-4c04-977d-14ef2d781fb3-1</code> · Saved count: 1</p>
+</li>
+<li><span class="clock">+646 ms</span><strong>Reply dropped</strong>
+<p class="meta">Request <code>rc-bdc44b28-5396-4c04-977d-14ef2d781fb3-1</code></p>
+</li>
+<li><span class="clock">+722 ms</span><strong>UI step</strong>
+<p class="meta">Steps: submit (click)</p>
+<a href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/02-submit.png"><img loading="lazy" src="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/02-submit.png" alt="Screenshot after Steps: submit (click)"></a></li>
+<li><span class="clock">+802 ms</span><strong>UI step</strong>
+<p class="meta">Steps: wait (waitFor)</p>
+<a href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/03-wait.png"><img loading="lazy" src="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/03-wait.png" alt="Screenshot after Steps: wait (waitFor)"></a></li>
+<li><span class="clock">+848 ms</span><strong>Request</strong>
+<p class="meta">Request <code>rc-bdc44b28-5396-4c04-977d-14ef2d781fb3-2</code></p>
+</li>
+<li><span class="clock">+940 ms</span><strong>UI step</strong>
+<p class="meta">Retry 1: retry (click)</p>
+<a href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/04-retry.png"><img loading="lazy" src="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/04-retry.png" alt="Screenshot after Retry 1: retry (click)"></a></li>
+<li><span class="clock">+1020 ms</span><strong>UI step</strong>
+<p class="meta">Retry 1: wait2 (waitFor)</p>
+<a href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/05-wait2.png"><img loading="lazy" src="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3/screens/05-wait2.png" alt="Screenshot after Retry 1: wait2 (waitFor)"></a></li>
+<li><span class="clock">+1024 ms</span><strong>Final observer</strong>
+<p class="meta">Saved count: 1</p>
+</li></ol></section></main></body></html>

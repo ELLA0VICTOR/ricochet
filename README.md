@@ -26,7 +26,8 @@
 </p>
 
 <p align="center">
-  <a href="#try-it-in-two-minutes-for-judges">Try it in 2 minutes</a> ·
+  <a href="https://ricochet-site-three.vercel.app/try">Try it in your browser</a> ·
+  <a href="#try-it-in-two-minutes-for-judges">Run it in 2 minutes</a> ·
   <a href="#the-problem-in-plain-words">The problem</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#results">Results</a> ·

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try Ricochet in your browser</title>
+<meta name="description" content="Click through real Ricochet runs: the double-order bug, the report, the proof, the test it writes, the fix, and a real open-source app. Nothing to install.">
+<meta name="theme-color" content="#13111c">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preload" href="/fonts/inter-latin-400-normal.v1.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Inter;src:url(/fonts/inter-latin-400-normal.v1.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Plex Serif";src:url(/fonts/ibm-plex-serif-latin-600-normal.v1.woff2) format("woff2");font-weight:600;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#13111c;color:#e9e6f5;font:17px/1.6 Inter,system-ui,sans-serif}
+a{color:#b9adff}
+.top{display:flex;justify-content:space-between;align-items:center;max-width:980px;margin:0 auto;padding:20px 24px}
+.top a{color:#e9e6f5;text-decoration:none}
+.brand{font-weight:600;display:flex;gap:10px;align-items:center}
+.brand img{width:26px;height:26px}
+main{max-width:980px;margin:0 auto;padding:8px 24px 80px}
+h1{font:600 clamp(34px,5vw,52px)/1.1 "Plex Serif",Georgia,serif;margin:24px 0 14px}
+h2{font:600 26px/1.2 "Plex Serif",Georgia,serif;margin:0 0 8px}
+.lede{font-size:19px;color:#c9c3e3;max-width:720px}
+.note{color:#9d96bb;font-size:15px}
+.step{background:#1c1929;border:1px solid #2e2944;border-radius:16px;padding:26px;margin:22px 0}
+.num{display:inline-block;background:#6d5bd0;color:#fff;border-radius:999px;width:30px;height:30px;text-align:center;line-height:30px;font-weight:600;margin-right:10px;font-size:15px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+.shots figure{margin:0}
+.shots img{width:100%;height:auto;border-radius:10px;border:1px solid #2e2944;background:#f4f2fb}
+.shots figcaption{font-size:15px;color:#c9c3e3;margin-top:8px}
+.btn{display:inline-block;background:#6d5bd0;color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600;margin:12px 12px 0 0}
+.btn.ghost{background:transparent;border:1px solid #6d5bd0;color:#d6ceff}
+.verdict{display:inline-block;font-weight:600;padding:2px 10px;border-radius:6px;font-size:15px}
+.fail{background:#4a1d2a;color:#ff9db1}.pass{background:#173a2a;color:#8ee0b0}
+pre{background:#0d0b14;border:1px solid #2e2944;border-radius:10px;padding:16px;overflow:auto;font:14px/1.5 Consolas,"Cascadia Mono",monospace;color:#d8d4ea}
+details summary{cursor:pointer;color:#b9adff;margin-top:12px}
+@media (max-width:700px){.shots{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><a class="brand" href="/"><img src="/favicon.svg" alt="">Ricochet</a><a href="https://github.com/ELLA0VICTOR/ricochet">GitHub</a></div>
+<main>
+<h1>Try Ricochet in your browser</h1>
+<p class="lede">Nothing to install. Everything on this page is a real Ricochet run: on its demo shop, and on RealWorld Conduit, an open-source app. Click through it step by step.</p>
+<p class="note">Runs recorded on 20 December 2026 on Windows 11. To run it yourself instead, see step 7.</p>
+
+<section class="step">
+<h2><span class="num">1</span>The bug, in plain words</h2>
+<p>A customer taps <b>Place order</b>. The shop saves the order, but the reply never reaches the phone, so the customer sees an error. They tap again, and now they have two orders.</p>
+<div class="shots">
+<figure><img src="/try/shot-error.png" alt="Checkout page showing: Something went wrong. Try again." loading="lazy"><figcaption>First tap: the order was saved, but the reply was lost, so the page says "Something went wrong".</figcaption></figure>
+<figure><img src="/try/shot-second.png" alt="Checkout page showing: Order #2 confirmed." loading="lazy"><figcaption>Second tap: "Order #2 confirmed". The customer now has two orders.</figcaption></figure>
+</div>
+<p class="note">These are Ricochet's own screenshots from the run below.</p>
+</section>
+
+<section class="step">
+<h2><span class="num">2</span>What Ricochet found</h2>
+<p>Ricochet ran the checkout four ways. In the <b>lost-ack</b> case it threw away the shop's reply, retried like a real person, then counted what the shop actually saved.</p>
+<p><span class="verdict fail">FAIL</span> lost-ack: expected 1 order, found 2.</p>
+<a class="btn" href="/try/runs/buggy">Open the scan report</a>
+</section>
+
+<section class="step">
+<h2><span class="num">3</span>The proof, step by step</h2>
+<p>The run page shows each step with a screenshot: order saved, reply dropped, retry, and the final count of 2.</p>
+<a class="btn" href="/try/runs/buggy/rc-7d2ffaf1-c376-4b89-992c-4fdff53ffd28">Open the lost-ack run</a>
+</section>
+
+<section class="step">
+<h2><span class="num">4</span>The test it writes</h2>
+<p>Ricochet exports a normal Playwright test that a team keeps in its own project. It fails while the bug is there.</p>
+<a class="btn" href="/try/runs/exported/store-checkout-lost-ack.spec.ts">Read the exported test</a>
+</section>
+
+<section class="step">
+<h2><span class="num">5</span>After the fix</h2>
+<p>The same checks against the fixed shop.</p>
+<p><span class="verdict pass">PASS</span> lost-ack: expected 1 order, found 1.</p>
+<a class="btn" href="/try/runs/fixed">Open the fixed scan</a>
+<a class="btn ghost" href="/try/runs/fixed/rc-bdc44b28-5396-4c04-977d-14ef2d781fb3">Open its lost-ack run</a>
+</section>
+
+<section class="step">
+<h2><span class="num">6</span>On a real app: RealWorld Conduit</h2>
+<p>Posting a comment on Conduit: the reply gets lost, the person posts again, and the app saves the comment twice. In our results Ricochet caught this 10 out of 10 times.</p>
+<p><span class="verdict fail">FAIL</span> lost-ack on Conduit comments.</p>
+<a class="btn" href="/try/runs/conduit">Open the Conduit report</a>
+<a class="btn ghost" href="/try/runs/conduit/rc-a058455f-81ab-49ad-a727-cf8f34dc4dbc">Open the lost-ack run</a>
+</section>
+
+<section class="step">
+<h2><span class="num">7</span>Run it yourself (about 2 minutes)</h2>
+<p>Needs Node.js 22 and Git. One command starts the demo shop, scans it, and runs the exported tests.</p>
+<pre>git clone https://github.com/ELLA0VICTOR/ricochet
+cd ricochet
+npm ci
+npx playwright install chromium
+npm run ci:store -- buggy</pre>
+<details><summary>What the start of that output looks like (from the run above)</summary>
+<pre>&gt; ricochet-cli@1.0.0 ci:store
+&gt; tsx scripts/ci-store.ts buggy
+
+baseline: PASS (expected 1, observed 1) rc-ec755f47-a82c-431b-9804-af2d8104a8ea
+lost-ack: FAIL (expected 1, observed 2) rc-7d2ffaf1-c376-4b89-992c-4fdff53ffd28
+slow-ack: PASS (expected 1, observed 1) rc-48da1ff4-a29e-47b5-b3d1-04e226a27c10
+intent-twice: PASS (expected 2, observed 2) rc-507e1a7d-c9b1-4902-bdb1-702186437e72
+reports\scan-store-checkout.html</pre>
+</details>
+<p class="note">Then open <code>reports/scan-store-checkout.html</code>. Run <code>npm run ci:store -- fixed</code> to see it go green. Full guide in the <a href="https://github.com/ELLA0VICTOR/ricochet#readme">README</a>.</p>
+</section>
+</main>
+</body>
+</html>
